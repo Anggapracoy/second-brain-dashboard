@@ -170,7 +170,8 @@ const NAV = () => [
 
 /** A dashboard named in a link is looked up beside the one that is open, so links work wherever the dashboards live. */
 const sibling = (w: Widget, name: string) => {
-  const dir = w.sourcePath.includes("/") ? w.sourcePath.slice(0, w.sourcePath.lastIndexOf("/") + 1) : "";
+  // A dashboard opened from a Backup folder still links to the current ones, never to the old copies beside it.
+  const dir = (w.sourcePath.includes("/") ? w.sourcePath.slice(0, w.sourcePath.lastIndexOf("/") + 1) : "").replace(/Backup [^/]*\/$/, "");
   return w.app.vault.getFileByPath(`${dir}${name}.brain`) ? `${dir}${name}.brain` : dashboardPath(name);
 };
 export const dashboardPath = (name: string) => (isSuper() ? `${SUPER.dashboards}/${name}.brain` : inRoot(`Dashboards/${name}.brain`));
