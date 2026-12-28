@@ -1,4 +1,6 @@
-# Second Brain Dashboard
+# DIVERDECK
+
+*Second Brain Dashboard* · by Anggapracoy
 
 Plugin Obsidian untuk menjalankan second brain dari dashboard yang bisa diedit: catatan harian, log, proyek, tugas, dan rekap mingguan sampai tahunan. Semua data tetap berupa catatan Markdown biasa, dan isinya ditampilkan dengan fitur asli Obsidian (Bases, embed, properti, pencarian).
 
@@ -7,13 +9,13 @@ Alurnya disusun dari artikel dan tangkapan layar Construct By Dee. Plugin ini di
 ## Instalasi
 
 1. Ekstrak `second-brain-dashboard-0.3.3.zip` ke `<vault>/.obsidian/plugins/`.
-2. Buka **Settings → Community plugins**, lalu aktifkan **Second Brain Dashboard**.
+2. Buka **Settings → Community plugins**, lalu aktifkan **DIVERDECK**.
 3. Untuk menaruh semuanya di satu folder, isi **Folder utama** di pengaturan plugin. Kosongkan untuk memakai folder utama vault.
 4. Klik ikon dashboard di ribbon, lalu klik **Siapkan**.
 
 Penyiapan membuat folder, template, tiga base, tujuh area, dan 14 dashboard. Berkas yang sudah ada tidak diubah. Aktifkan **Tambahkan data contoh** untuk melihat dashboard yang terisi; contohnya bisa dihapus lewat pengaturan plugin.
 
-Bahasa bawaan plugin adalah Inggris. Ganti ke Bahasa Indonesia lewat **Settings → Second Brain Dashboard → Language**.
+Bahasa bawaan plugin adalah Inggris. Ganti ke Bahasa Indonesia lewat **Settings → DIVERDECK → Language**.
 
 Butuh Obsidian 1.9.10 atau lebih baru, dengan plugin inti Bases aktif. Coba dulu di vault percobaan atau setelah mencadangkan vault.
 

@@ -412,7 +412,7 @@ export const workflow: WidgetType[] = [
           time.value = moment().format("HH:mm");
           draw();
         } catch (e) {
-          console.error("Second Brain Dashboard", e);
+          console.error("DIVERDECK", e);
           new Notice(t(`Could not save: ${(e as Error).message}`, `Gagal menyimpan: ${(e as Error).message}`));
         } finally { save.disabled = false; area.focus(); }
       };

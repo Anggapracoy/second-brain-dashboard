@@ -1,9 +1,9 @@
 {
   "id": "second-brain-dashboard",
-  "name": "Second Brain Dashboard",
-  "version": "0.5.3",
+  "name": "DIVERDECK",
+  "version": "0.5.4",
   "minAppVersion": "1.9.10",
-  "description": "Editable dashboards for your second brain, rendered with native notes, Bases, canvases, search and tasks.",
-  "author": "Your name",
+  "description": "Second Brain Dashboard: editable dashboards for your second brain, rendered with native notes, Bases, canvases, search and tasks.",
+  "author": "Anggapracoy",
   "isDesktopOnly": false
 }

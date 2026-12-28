@@ -440,7 +440,7 @@ export class SetupModal extends Modal {
       b.setDisabled(true).setButtonText(t("Working…", "Memproses…"));
       try { await this.run(o); this.close(); }
       catch (e) {
-        console.error("Second Brain Dashboard", e);
+        console.error("DIVERDECK", e);
         new Notice(t(`Setup stopped: ${(e as Error).message}`, `Penyiapan terhenti: ${(e as Error).message}`));
         b.setDisabled(false).setButtonText(t("Set up", "Siapkan"));
       }

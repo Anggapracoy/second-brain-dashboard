@@ -45,7 +45,7 @@ export default class SecondBrainDashboard extends Plugin {
 
     this.registerView(VIEW_TYPE, (leaf) => new DashboardView(leaf));
     this.registerExtensions([EXT], VIEW_TYPE);
-    this.registerHoverLinkSource(HOVER_SOURCE, { display: "Second Brain Dashboard", defaultMod: true });
+    this.registerHoverLinkSource(HOVER_SOURCE, { display: "DIVERDECK", defaultMod: true });
     this.addRibbonIcon("layout-dashboard", t("Open home dashboard", "Buka dashboard utama"), () => void this.openHome());
 
     this.addCommand({ id: "open-home", name: t("Open home dashboard", "Buka dashboard utama"), callback: () => void this.openHome() });
@@ -140,7 +140,7 @@ export default class SecondBrainDashboard extends Plugin {
       if (!this.settings.home) await this.setHome(file.path);
       await this.show(file);
     } catch (e) {
-      console.error("Second Brain Dashboard", e);
+      console.error("DIVERDECK", e);
       new Notice(t(`Could not create the dashboard: ${(e as Error).message}`, `Gagal membuat dashboard: ${(e as Error).message}`));
     }
   }

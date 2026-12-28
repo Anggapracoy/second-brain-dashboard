@@ -85,7 +85,7 @@ export class Widget extends Component implements HoverParent {
       if (type) await type.render(this, el);
       else empty(el, "circle-help", t(`Unknown widget type: ${this.cfg.type}`, `Jenis widget tidak dikenal: ${this.cfg.type}`));
     } catch (e) {
-      console.error("Second Brain Dashboard", e);
+      console.error("DIVERDECK", e);
       el.empty();
       empty(el, "triangle-alert", t("This widget could not be shown. See the console for details.", "Widget ini tidak bisa ditampilkan. Lihat konsol untuk detailnya."));
     }
@@ -309,7 +309,7 @@ const defs: WidgetType[] = [
           area.value = "";
           new Notice(t(`Saved to ${f.path}`, `Disimpan ke ${f.path}`));
         } catch (e) {
-          console.error("Second Brain Dashboard", e);
+          console.error("DIVERDECK", e);
           new Notice(t(`Could not save: ${(e as Error).message}`, `Gagal menyimpan: ${(e as Error).message}`));
         } finally {
           save.disabled = false;
