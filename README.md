@@ -1,0 +1,106 @@
+# Second Brain Dashboard
+
+Plugin Obsidian untuk menjalankan second brain dari dashboard yang bisa diedit: catatan harian, log, proyek, tugas, dan rekap mingguan sampai tahunan. Semua data tetap berupa catatan Markdown biasa, dan isinya ditampilkan dengan fitur asli Obsidian (Bases, embed, properti, pencarian).
+
+Alurnya disusun dari artikel dan tangkapan layar Construct By Dee. Plugin ini dibuat terpisah dan tidak berhubungan dengan produknya.
+
+## Instalasi
+
+1. Ekstrak `second-brain-dashboard-0.3.3.zip` ke `<vault>/.obsidian/plugins/`.
+2. Buka **Settings → Community plugins**, lalu aktifkan **Second Brain Dashboard**.
+3. Untuk menaruh semuanya di satu folder, isi **Folder utama** di pengaturan plugin. Kosongkan untuk memakai folder utama vault.
+4. Klik ikon dashboard di ribbon, lalu klik **Siapkan**.
+
+Penyiapan membuat folder, template, tiga base, tujuh area, dan 14 dashboard. Berkas yang sudah ada tidak diubah. Aktifkan **Tambahkan data contoh** untuk melihat dashboard yang terisi; contohnya bisa dihapus lewat pengaturan plugin.
+
+Bahasa bawaan plugin adalah Inggris. Ganti ke Bahasa Indonesia lewat **Settings → Second Brain Dashboard → Language**.
+
+Butuh Obsidian 1.9.10 atau lebih baru, dengan plugin inti Bases aktif. Coba dulu di vault percobaan atau setelah mencadangkan vault.
+
+## Alur kerja
+
+1. **Pagi:** buka **Hari ini**, tulis fokus, isi metrik.
+2. **Sepanjang hari:** tambah log. Tautkan ke proyek, hub, atau orang, supaya log yang sama muncul juga di sana.
+3. **Saat bekerja:** buat sesi kerja atau rapat dari proyeknya. Tugas dan pertanyaan yang ditulis di dalamnya ikut tampil di proyek.
+4. **Akhir minggu, bulan, kuartal, tahun:** buka rekapnya, lihat metrik dan ringkasan tiap hari, lalu tulis refleksi.
+
+Susunannya: **Area → Hub → Proyek → Sesi, Tugas, Catatan**. Hubungannya disimpan di properti `up`.
+
+| Properti | Isi |
+| --- | --- |
+| `type` | `area`, `hub`, `project`, `work-session`, `meeting`, `task`, `note`, `person`, `source` |
+| `up` | Tautan ke induknya |
+| `related` | Tautan lain yang berkaitan |
+| `summary` | Satu atau dua kalimat, dipakai di semua daftar |
+| `status` | Proyek: `planned`, `active`, `on-hold`, `done`. Tugas: `open`, `in-progress`, `waiting`, `done` |
+| `due` | Tenggat, `YYYY-MM-DD` |
+
+Log di catatan harian:
+
+```markdown
+- 07:15
+	- [.] #area/kesehatan #log/run [[Project - Half marathon]] [[Lari (Hub)]]
+		- 8 km saat hujan
+```
+
+Tugas kecil dan pertanyaan bisa ditulis di catatan mana pun. Tugas besar dibuat sebagai catatan sendiri.
+
+```markdown
+- [ ] #task Pesan hotel [[Project - Half marathon]] 📅 2027-01-10
+- [ ] #question Apakah empat kali seminggu terlalu banyak? [[Project - Half marathon]]
+```
+
+Untuk menampilkan tugas atau log di dalam sebuah catatan, tulis blok ini (isi `tasks` atau `logs`):
+
+````markdown
+```second-brain
+tasks
+```
+````
+
+## Vault Super Obsidian
+
+Jika vault punya `01 Sparks`, `02 Categories`, dan `03 Subjects`, penyiapan menawarkan **Ikuti sistem Super Obsidian**. Bisa juga dipilih lewat **Sistem catatan** di pengaturan plugin. Dalam mode ini plugin mengikuti `✱ Schema.md`:
+
+- Halaman **HEADQUARTERS** (item pertama di sidebar) merangkum jurnal (hari ini, minggu ini, bulan ini), pengetahuan (Subjects, Projects, Atomic, Sources), dan sistem. Blok Hari Ini, Active, dan Categories dibaca langsung dari `⁕HEADQUARTERS.md`.
+- Untuk memperbarui dashboard yang sudah ada, jalankan perintah **Rebuild the standard dashboards**. Dashboard lama dipindah ke folder `Backup` di `04 x/Dashboards`, jadi perubahanmu tidak hilang.
+- Hanya menambahkan dashboard di `04 x/Dashboards`. Folder, template, dan catatan yang ada tidak diubah.
+- Jenis catatan dibaca dari `Category`. Halaman di `03 Subjects` menjadi puncak susunan, dan `Subjects` menjadi induknya.
+- Log dibaca dari baris `- [ ] 13:55 [[29-06-2026]] | [[Nama Note]]` dan dari poin di bawah `## Log Page` catatan harian. Log baru ditulis dengan format yang sama di bawah `## Log Page`.
+- Tugas dan proyek hidup di vault: checkbox `#task`, checkbox di bawah `## Tasks`, atau catatan dengan `type: task`. Checkbox log tidak dihitung sebagai tugas.
+- Catatan baru masuk ke `01 Sparks` dengan Category, Subjects, callout Log Page, dan `## Related Notes`.
+- Catatan harian dan mingguan dibuat lewat Templater bila templatenya memakai kode Templater.
+
+## Mengedit dashboard
+
+- Klik ikon pensil di kanan atas untuk masuk mode edit.
+- Seret pegangan di kiri judul untuk memindahkan, dan sudut kanan bawah untuk mengubah ukuran.
+- Menu `…` pada widget: edit, duplikat, pindah, hapus.
+- **Batalkan** mengembalikan sampai 50 perubahan terakhir selama tab terbuka.
+- Isi sidebar juga widget, jadi menunya bisa diganti.
+
+| Kelompok | Widget |
+| --- | --- |
+| Alur kerja | Kepala jurnal, Bagian jurnal, Tambah log, Log, Tugas, Proyek, Area/hub/proyek, Papan kanban, Rekap, Metrik, Pada hari ini, Sidebar |
+| Fitur asli Obsidian | Base, Catatan atau berkas, Teks, Hasil pencarian, Bookmark |
+| Lainnya | Sapaan, Tangkap cepat, Pintasan, Kalender, Ringkasan folder, Catatan terbaru, Statistik vault |
+
+Metrik bisa diganti di pengaturan plugin, satu per baris: `properti | nama | terendah | tertinggi | satuan`.
+
+## Claude Code
+
+Jika opsi **Claude Code** aktif saat penyiapan, vault mendapat `CLAUDE.md` dan lima skill: `log`, `work-session`, `meeting`, `process-source`, dan `review`. Skill itu memakai format yang sama dengan dashboard.
+
+## Berkas dashboard
+
+Dashboard disimpan sebagai JSON di berkas `.brain`, jadi bisa diedit dengan editor teks atau Claude Code. Jika memakai Obsidian Sync, aktifkan **Sync all other types** supaya berkas ini ikut tersinkron.
+
+## Pengembangan
+
+```bash
+npm install
+npm run dev     # build ulang otomatis
+npm run build   # cek tipe dan build
+```
+
+Beberapa bagian memakai API internal Obsidian yang bisa berubah: bookmark, format catatan harian, daftar perintah, dan hasil pencarian.

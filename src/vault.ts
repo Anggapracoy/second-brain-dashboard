@@ -1,0 +1,152 @@
+import { App, Notice, TFile, TFolder, moment as momentNs, normalizePath } from "obsidian";
+import { toggleTaskLine } from "./model";
+import { t } from "./i18n";
+
+export const moment = momentNs;
+
+export interface TaskItem { file: TFile; line: number; raw: string }
+
+export const inFolder = (path: string, folder?: string) => {
+  const f = folder ? normalizePath(folder) : "/";
+  return f === "/" || path.startsWith(f + "/");
+};
+
+export const splitPaths = (s?: string) =>
+  (s ?? "").split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
+
+/** Complete a task in its note. Uses the Tasks plugin when installed, so recurrence works. */
+export async function completeTask(app: App, task: TaskItem) {
+  const api = (app as any).plugins?.plugins?.["obsidian-tasks-plugin"]?.apiV1;
+  let found = false;
+  await app.vault.process(task.file, (data) => {
+    const lines = data.split("\n");
+    const at = lines[task.line] === task.raw ? task.line : lines.indexOf(task.raw);
+    if (at < 0) return data;
+    found = true;
+    lines[at] = api?.executeToggleTaskDoneCommand
+      ? api.executeToggleTaskDoneCommand(lines[at], task.file.path)
+      : toggleTaskLine(lines[at]) + (/#task\b|📅/u.test(lines[at]) ? ` ✅ ${moment().format("YYYY-MM-DD")}` : "");
+    return lines.join("\n");
+  });
+  if (!found) new Notice(t("That task has changed. Open the note to edit it.", "Tugas itu sudah berubah. Buka catatannya untuk mengedit."));
+}
+
+export async function ensureFolder(app: App, path: string) {
+  const p = normalizePath(path);
+  if (p === "/" || app.vault.getAbstractFileByPath(p) instanceof TFolder) return;
+  await app.vault.createFolder(p);
+}
+
+const parentOf = (path: string) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "/");
+
+export function freePath(app: App, folder: string, name: string, ext: string) {
+  const dir = normalizePath(folder || "/");
+  const base = dir === "/" ? name : `${dir}/${name}`;
+  let path = `${base}.${ext}`;
+  for (let i = 1; app.vault.getAbstractFileByPath(path); i++) path = `${base} ${i}.${ext}`;
+  return path;
+}
+
+/** Settings of the core Daily notes plugin. */
+export function dailyOptions(app: App): { folder: string; format: string; template: string } {
+  const o = (app as any).internalPlugins?.getPluginById?.("daily-notes")?.instance?.options ?? {};
+  return { folder: o.folder || "", format: o.format || "YYYY-MM-DD", template: o.template || "" };
+}
+
+export function dailyPath(app: App, date: ReturnType<typeof moment>) {
+  const { folder, format } = dailyOptions(app);
+  return normalizePath(`${folder ? folder + "/" : ""}${date.format(format)}.md`);
+}
+
+/** Let Templater fill a template that holds its code. Returns null when Templater is not there. */
+export async function viaTemplater(app: App, tpl: TFile, path: string): Promise<TFile | null> {
+  const templater = (app as any).plugins?.plugins?.["templater-obsidian"]?.templater;
+  if (!templater?.create_new_note_from_template || !/<%/.test(await app.vault.cachedRead(tpl))) return null;
+  await ensureFolder(app, parentOf(path));
+  const made = await templater.create_new_note_from_template(tpl, app.vault.getAbstractFileByPath(parentOf(path)) ?? undefined, path.slice(path.lastIndexOf("/") + 1, -3), false);
+  return made instanceof TFile ? made : app.vault.getFileByPath(path);
+}
+
+export async function getOrCreateDaily(app: App, date: ReturnType<typeof moment>): Promise<TFile> {
+  const path = dailyPath(app, date);
+  const existing = app.vault.getFileByPath(path);
+  if (existing) return existing;
+  const { template } = dailyOptions(app);
+  const tpl = template ? app.metadataCache.getFirstLinkpathDest(normalizePath(template), "") : null;
+  // Templater writes its own templates; a plain copy would leave its code in the note.
+  const made = tpl ? await viaTemplater(app, tpl, path) : null;
+  if (made) return made;
+  let body = "";
+  if (template) {
+    const tpl = app.metadataCache.getFirstLinkpathDest(normalizePath(template), "");
+    if (tpl) {
+      const title = path.slice(path.lastIndexOf("/") + 1, -3);
+      body = (await app.vault.cachedRead(tpl))
+        .replace(/{{\s*title\s*}}/gi, () => title)
+        .replace(/{{\s*date\s*(?::([^}]+))?}}/gi, (_, f) => date.format(f?.trim() || "YYYY-MM-DD"))
+        .replace(/{{\s*time\s*(?::([^}]+))?}}/gi, (_, f) => moment().format(f?.trim() || "HH:mm"));
+    }
+  }
+  await ensureFolder(app, parentOf(path));
+  return app.vault.create(path, body);
+}
+
+const append = (app: App, file: TFile, text: string) =>
+  app.vault.process(file, (d) => (d && !d.endsWith("\n") ? d + "\n" : d) + text + "\n");
+
+export type CaptureMode = "inbox" | "daily" | "note";
+
+export async function capture(app: App, mode: CaptureMode, text: string, target: string, asTask: boolean): Promise<TFile> {
+  if (mode === "note") {
+    const [first, ...rest] = text.split("\n");
+    const name = first.replace(/[\\/:*?"<>|#^[\]]/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+/, "").slice(0, 80).trim()
+      || moment().format("YYYY-MM-DD HHmm");
+    await ensureFolder(app, target || "/");
+    // Keep the full first line when the file name had to drop part of it.
+    const body = name === first.trim() ? rest.join("\n").trim() : text;
+    return app.vault.create(freePath(app, target, name, "md"), body);
+  }
+  const line = (asTask ? "- [ ] " : "- ") + text.split("\n").join("\n    ");
+  let file: TFile | null;
+  if (mode === "daily") file = await getOrCreateDaily(app, moment());
+  else {
+    const path = normalizePath((target || "Inbox").replace(/\.md$/i, "") + ".md");
+    file = app.vault.getFileByPath(path);
+    if (!file) {
+      await ensureFolder(app, parentOf(path));
+      file = await app.vault.create(path, "");
+    }
+  }
+  await append(app, file, line);
+  return file;
+}
+
+export type Period = "day" | "week" | "month" | "quarter" | "year";
+const IMAGE = /^(png|jpe?g|webp|gif|avif|svg|bmp)$/i;
+/** File name format of a review note. */
+export const PERIOD_FORMAT: Record<Period, string> = { day: "YYYY-MM-DD", week: "gggg-[W]ww", month: "YYYY-MM", quarter: "YYYY-[Q]Q", year: "YYYY" };
+
+export interface DayEntry { date: ReturnType<typeof moment>; file: TFile; summary: string; fm: Record<string, any>; images: TFile[] }
+
+/** Daily notes that exist within a period, oldest first. */
+export async function dailyRollup(app: App, start: ReturnType<typeof moment>, period: Period, summaryKey: string): Promise<DayEntry[]> {
+  const out: DayEntry[] = [];
+  const end = start.clone().endOf(period);
+  for (const d = start.clone(); !d.isAfter(end); d.add(1, "day")) {
+    const file = app.vault.getFileByPath(dailyPath(app, d));
+    if (!file) continue;
+    const fm = app.metadataCache.getFileCache(file)?.frontmatter;
+    let summary = fm?.[summaryKey];
+    if (summary === undefined || summary === null || summary === "") {
+      // Without a summary property, the first line of text stands in for it.
+      const text = (await app.vault.cachedRead(file)).replace(/^---\r?\n[\s\S]*?\r?\n---[^\n]*(\n|$)/, "")
+        .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "");
+      summary = (text.split("\n").map((l) => l.trim()).find((l) => l && !/^(#{1,6}\s|```|~~~|%%|!\[|---|>|<%|[-*+]\s+(\d{1,2}[:.]\d{2}|\[.\]|$)|(TASK|LIST|TABLE|FROM|WHERE|SORT|GROUP BY|LIMIT)\b)/.test(l)) ?? "").replace(/^[-*+]\s+/, "");
+    }
+    const images = (app.metadataCache.getFileCache(file)?.embeds ?? [])
+      .map((e) => app.metadataCache.getFirstLinkpathDest(e.link.split("#")[0], file.path))
+      .filter((f): f is TFile => !!f && IMAGE.test(f.extension));
+    out.push({ date: d.clone(), file, summary: String(summary).slice(0, 300), fm: fm ?? {}, images: images.slice(0, 3) });
+  }
+  return out;
+}

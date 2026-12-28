@@ -1,0 +1,9 @@
+{
+  "id": "second-brain-dashboard",
+  "name": "Second Brain Dashboard",
+  "version": "0.5.3",
+  "minAppVersion": "1.9.10",
+  "description": "Editable dashboards for your second brain, rendered with native notes, Bases, canvases, search and tasks.",
+  "author": "Your name",
+  "isDesktopOnly": false
+}

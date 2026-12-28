@@ -1,0 +1,16 @@
+{
+  "name": "second-brain-dashboard",
+  "version": "0.5.3",
+  "description": "Editable second brain dashboards for Obsidian",
+  "scripts": {
+    "dev": "node esbuild.config.mjs --watch",
+    "build": "tsc && node esbuild.config.mjs"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.16.0",
+    "typescript": "^5.9.3"
+  }
+}
