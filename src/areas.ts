@@ -6,6 +6,17 @@ import { Graph, Item, Node, isDone, slug } from "./graph";
  */
 export type Meta = (n: Node) => Record<string, unknown>;
 
+/** Obsidian's named colours, in the order life areas take them when they name none. */
+export const TONES = ["red", "yellow", "blue", "green", "orange", "purple", "cyan", "pink"];
+
+/** A life area's colour: its area-color when that is one of Obsidian's colours, else one picked by area-order. */
+export function areaColor(fm: Record<string, unknown>): string {
+  const own = String(fm["area-color"] ?? "").trim().toLowerCase();
+  if (TONES.includes(own)) return own;
+  const order = Number(fm["area-order"]);
+  return TONES[(Number.isFinite(order) && order > 0 ? order - 1 : 0) % TONES.length];
+}
+
 export const isLifeArea = (fm: Record<string, unknown>) => slug(String(fm["area-role"] ?? "")) === "life-area";
 
 export interface Area {

@@ -1,4 +1,5 @@
 import { TemplateModal } from "./create";
+import { TONES, areaColor, isLifeArea } from "./areas";
 import {
   App, Component, HoverParent, HoverPopover, Keymap, MarkdownPreviewView, MarkdownRenderer, Notice, Scope, TFile, TFolder, getIcon, normalizePath, setIcon,
 } from "obsidian";
@@ -10,7 +11,7 @@ import { since, t } from "./i18n";
 
 export const HOVER_SOURCE = "second-brain-dashboard";
 
-export interface LinkItem { kind: "file" | "command" | "url" | "template"; target: string; label?: string; icon?: string }
+export interface LinkItem { kind: "file" | "command" | "url" | "template"; target: string; label?: string; icon?: string; color?: string }
 
 export interface Field {
   key: string;
@@ -334,6 +335,11 @@ const defs: WidgetType[] = [
         const cmd = (w.app as any).commands.commands[l.target];
         const label = l.label || (l.kind === "command" ? cmd?.name : l.kind === "file" ? l.target.split("/").pop()?.replace(/\.md$/, "") : l.target) || "—";
         const b = el.createEl("button", { cls: "sbd-link" });
+        // A shortcut to a life area wears that area's colour; any shortcut may name one with color.
+        const dest = l.kind === "file" ? w.app.metadataCache.getFirstLinkpathDest(l.target.split("#")[0], w.sourcePath) : null;
+        const fm = dest ? w.app.metadataCache.getFileCache(dest)?.frontmatter ?? {} : {};
+        const tone = l.color && TONES.includes(l.color) ? l.color : isLifeArea(fm) ? areaColor(fm) : "";
+        if (tone) { b.addClass("is-tinted"); b.style.setProperty("--sbd-tone", `var(--color-${tone})`); }
         setIcon(b.createSpan({ cls: "sbd-link-icon" }), l.icon && getIcon(l.icon) ? l.icon : l.kind === "command" ? cmd?.icon || "terminal" : l.kind === "url" ? "globe" : l.kind === "template" ? "file-plus" : "file");
         b.createSpan({ text: label });
         w.scope.registerDomEvent(b, "click", (e) => {

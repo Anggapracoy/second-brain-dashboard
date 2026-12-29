@@ -355,3 +355,72 @@
 .sbd-w-area .sbd-area-section svg { width: var(--icon-s); height: var(--icon-s); }
 .sbd-w-area .sbd-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--size-4-2); padding: var(--size-4-1) 0; }
 .sbd-w-area .sbd-pill a, .sbd-wheel-name a { color: inherit; }
+
+/* ── Soft colour style ─────────────────────────────────────────────
+   White cards on a faintly tinted page, a coloured top edge taken from
+   each widget's accent, tinted icon badges, and a colour per life area.
+   Obsidian's own colour and background variables keep it right in dark mode. */
+.sbd-view {
+  --sbd-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+}
+body:not(.sbd-theme-font) .sbd-view { font-family: var(--sbd-font); }
+body:not(.sbd-theme-font) .sbd-view .sbd-body .markdown-rendered { font-family: var(--sbd-font); }
+.sbd-view { --sbd-gap: 16px; background: color-mix(in srgb, var(--background-secondary) 65%, var(--background-primary)); }
+.sbd-view .sbd-side { background: transparent; }
+
+/* Default accents by widget kind; a colour chosen in the widget's options still wins. */
+.sbd-widget[data-type="tasks"] { --sbd-accent: var(--color-green); }
+.sbd-widget[data-type="projects"], .sbd-widget[data-type="kanban"] { --sbd-accent: var(--color-purple); }
+.sbd-widget[data-type="logs"], .sbd-widget[data-type="logentry"], .sbd-widget[data-type="journal"] { --sbd-accent: var(--color-cyan); }
+.sbd-widget[data-type="links"] { --sbd-accent: var(--color-blue); }
+.sbd-widget[data-type="calendar"], .sbd-widget[data-type="heatmap"] { --sbd-accent: var(--color-orange); }
+.sbd-widget[data-type="metrics"], .sbd-widget[data-type="wheel"], .sbd-widget[data-type="review"] { --sbd-accent: var(--color-pink); }
+.sbd-widget[data-type="section"] { --sbd-accent: var(--color-orange); }
+.sbd-widget[data-type="onthisday"], .sbd-widget[data-type="pages"] { --sbd-accent: var(--color-yellow); }
+.sbd-widget[data-type="base"], .sbd-widget[data-type="embed"], .sbd-widget[data-type="callout"] { --sbd-accent: var(--color-blue); }
+
+.sbd-view .sbd-widget:not(.is-plain), .sbd-view .sbd-w-space section {
+  background: var(--background-primary); border: none; border-radius: 16px;
+  border-top: 3px solid color-mix(in srgb, var(--sbd-accent) 75%, transparent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 6px 18px rgba(0, 0, 0, .06);
+}
+.theme-dark .sbd-view .sbd-widget:not(.is-plain), .theme-dark .sbd-view .sbd-w-space section {
+  background: var(--background-secondary); box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .25);
+}
+.sbd-view.is-editing .sbd-widget:not(.is-plain) { border: 1px dashed var(--background-modifier-border-hover); border-top-width: 3px; }
+.sbd-view .sbd-head { padding: 12px 12px 2px 16px; min-height: 46px; font-size: var(--font-ui-medium); }
+.sbd-view .sbd-head-icon {
+  width: 28px; height: 28px; flex: none; justify-content: center; align-items: center; border-radius: 9px;
+  background: color-mix(in srgb, var(--sbd-accent) 16%, transparent);
+}
+.sbd-view .sbd-title { font-weight: 700; letter-spacing: -.01em; }
+.sbd-view .sbd-body { padding: 8px 16px 16px; }
+.sbd-view .sbd-chip, .sbd-view .sbd-text-btn { border-radius: 999px; }
+
+/* Shortcuts: soft tiles, and a life area's own colour. */
+.sbd-view .sbd-link { border: none; box-shadow: none; border-radius: 12px; background: color-mix(in srgb, var(--sbd-accent) 9%, var(--background-primary)); }
+.sbd-view .sbd-link:hover { background: color-mix(in srgb, var(--sbd-accent) 18%, var(--background-primary)); }
+.sbd-view .sbd-link.is-tinted { --sbd-accent: var(--sbd-tone); background: color-mix(in srgb, var(--sbd-tone) 16%, var(--background-primary)); }
+.sbd-view .sbd-link.is-tinted:hover { background: color-mix(in srgb, var(--sbd-tone) 26%, var(--background-primary)); }
+.sbd-view .sbd-link.is-tinted .sbd-link-icon { color: var(--sbd-tone); }
+
+/* Space bar: pills, the current one tinted. */
+.sbd-view .sbd-spaces { gap: 6px; }
+.sbd-view .sbd-spaces button { border-radius: 999px; padding: 6px 14px; }
+.sbd-view .sbd-spaces button[aria-current] { background: color-mix(in srgb, var(--color-orange) 18%, transparent); }
+.sbd-view .sbd-w-space section { padding: 16px 18px; }
+.sbd-w-space h3 { font-weight: 700; }
+.sbd-w-space h3 span:first-child { color: var(--sbd-accent, var(--text-accent)); }
+.sbd-space-intro h2 { letter-spacing: -.02em; }
+
+/* Life area rows and the area block wear the area's colour. */
+.sbd-view .sbd-row.is-tinted { padding: 8px 10px; margin: 4px 0; border: none; border-radius: 10px; background: color-mix(in srgb, var(--sbd-tone) 13%, transparent); }
+.markdown-rendered .sbd-w-area {
+  padding: 12px 16px 14px; border-radius: 14px; background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border); border-top: 3px solid var(--sbd-tone, var(--background-modifier-border));
+}
+.sbd-w-area .sbd-pill { background: color-mix(in srgb, var(--sbd-tone, var(--text-muted)) 16%, transparent); }
+.sbd-w-area .sbd-area-section { color: var(--text-normal); }
+.sbd-w-area .sbd-area-section > span:first-child, .sbd-w-area .sbd-area-section svg { color: var(--sbd-tone, var(--text-muted)); }
+.sbd-wheel-name.is-tinted { display: flex; align-items: center; gap: 8px; }
+.sbd-wheel-name.is-tinted::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sbd-tone); }
