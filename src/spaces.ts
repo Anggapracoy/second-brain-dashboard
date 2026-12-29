@@ -2,9 +2,9 @@ import { Graph, Item, Node, isDone, slug } from "./graph";
 import { Space, SUPER } from "./config";
 import { moment } from "./vault";
 import { t } from "./i18n";
-import { Resolve, isLifeArea, lifeArea, lifeAreas } from "./areas";
+import { Resolve, areaColor, isLifeArea, lifeArea, lifeAreas } from "./areas";
 
-export interface Section { title: string; icon: string; notes?: Node[]; tasks?: Item[]; detail?: Map<Node, string> }
+export interface Section { title: string; icon: string; notes?: Node[]; tasks?: Item[]; detail?: Map<Node, string>; tone?: Map<Node, string> }
 
 /** Match whole words and phrases, including wiki targets, aliases and folder names. */
 function matcher(csv: string) {
@@ -74,7 +74,7 @@ export function sections(space: Space, filter: string, g: Graph, today: string,
       ? { title: t("Life areas", "Area hidup"), icon: "compass", notes: life, detail: new Map(life.map(n => {
         const a = lifeArea(g, metadata, n, resolve);
         return [n, [t(`${a.projects.length} projects`, `${a.projects.length} proyek`), t(`${a.tasks.length} tasks`, `${a.tasks.length} tugas`), t(`${a.notes.length} notes`, `${a.notes.length} catatan`)].join(" · ")];
-      })) }
+      })), tone: new Map(life.map(n => [n, areaColor(metadata(n))])) }
       : group(t("Life areas", "Area hidup"), "compass", n => area(kinds.get(n)!) || (!superMode && n.type === "area"));
     return [
       areas,

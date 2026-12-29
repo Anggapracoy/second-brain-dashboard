@@ -1,6 +1,6 @@
 import { Keymap, Menu, Notice, TFile, getIcon, setIcon } from "obsidian";
 import { Field, Widget, WidgetType, button, embed, empty } from "./widgets";
-import { isLifeArea, lifeArea, recentRating } from "./areas";
+import { areaColor, isLifeArea, lifeArea, recentRating } from "./areas";
 import { Graph, Item, Node, areaOf, childrenOf, graph, isDone, label, lastActivity, ofType, slug, subtree, within } from "./graph";
 import { Metric, SUPER, inRoot, isSuper, metrics, showMetric, templatesFolder } from "./config";
 import { CreateModal, KINDS, Kind, addLog, openPeriodNote, periodPath } from "./create";
@@ -433,6 +433,7 @@ export const workflow: WidgetType[] = [
       const node = g.nodes.get(w.sourcePath);
       if (!node || !isLifeArea(meta(node))) return empty(el, "compass", t("This block shows a life area. Its note needs area-role: life-area and area-subjects.", "Blok ini menampilkan area hidup. Catatannya perlu area-role: life-area dan area-subjects."));
       const a = lifeArea(g, meta, node, (name, from) => w.app.metadataCache.getFirstLinkpathDest(name, from)?.path);
+      el.style.setProperty("--sbd-tone", `var(--color-${areaColor(meta(node))})`);
       const head = el.createDiv({ cls: "sbd-area-head" });
       const chips = head.createDiv({ cls: "sbd-pills" });
       for (const r of a.roots) w.fileLink(chips.createSpan({ cls: "sbd-pill" }), r.file, undefined, label(r.file));
@@ -821,7 +822,11 @@ export const workflow: WidgetType[] = [
         const row = list.createDiv({ cls: "sbd-wheel-row" });
         const name = row.createDiv({ cls: "sbd-wheel-name" });
         const note = notes.get(key(a));
-        if (note) w.fileLink(name, note, undefined, a); else name.setText(a);
+        if (note) {
+          w.fileLink(name, note, undefined, a);
+          name.addClass("is-tinted");
+          name.style.setProperty("--sbd-tone", `var(--color-${areaColor(w.app.metadataCache.getFileCache(note)?.frontmatter ?? {})})`);
+        } else name.setText(a);
         const fill = row.createDiv({ cls: "sbd-wheel-track" }).createDiv({ cls: "sbd-wheel-fill" });
         fill.style.width = `${((mean ?? 0) / 10) * 100}%`;
         if (mean !== null) fill.style.backgroundColor = `color-mix(in srgb, var(--color-${mean >= 7 ? "green" : mean >= 4 ? "yellow" : "red"}) 70%, var(--background-secondary))`;

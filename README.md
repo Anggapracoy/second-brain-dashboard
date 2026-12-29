@@ -126,5 +126,10 @@ A life area is an ongoing responsibility, such as Health or Career. Each one is 
 - Put a `second-brain` block containing `area` in the note to list active projects, open tasks, logs and notes from those Subjects. Tasks keep their source and can be checked off in place.
 - One Subject may belong to several areas. Notes that fit no area stay unassigned.
 - `area-rating` names the weekly property the area is rated with, such as `rate-health`. The block shows the mean of the latest rated weeks, and the weekly wheel links each rating to its area note.
+- `area-color` gives an area one of Obsidian's colours (red, orange, yellow, green, cyan, blue, purple, pink). Without it, the area takes one by `area-order`. The colour tints its row in Personal, its Headquarters shortcut, its block and its weekly rating.
 - `area-order` sets the order in Personal. Personal always lists every life area, whatever its filter.
 - With Super Obsidian, Headquarters shows a Life areas row for notes named `Life Area - <Name>` in `01 Sparks`. Run **Rebuild the standard dashboards** to add it.
+
+### Look
+
+Dashboards draw widgets as soft cards with a coloured top edge, and use their own clean sans-serif, the system font of each device, whatever the theme. Turn on **Use the theme's font** in settings to follow your theme's font instead. Colours come from Obsidian's own palette, so light and dark mode both work.

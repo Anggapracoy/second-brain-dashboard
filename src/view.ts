@@ -493,8 +493,11 @@ async function renderSpace(w: Widget, el: HTMLElement, space: Space) {
   const intro = el.createDiv({ cls: "sbd-space-intro" });
   intro.createEl("h2", { text: { work: t("Work", "Kerja"), personal: t("Personal", "Pribadi"), knowledge: t("Knowledge", "Pengetahuan") }[space] });
   intro.createDiv({ cls: "sbd-muted", text: config[space] || (space === "knowledge" ? t("All topics", "Semua topik") : t("Set keywords in settings", "Atur kata kunci di pengaturan")) });
-  for (const group of groups) {
+  // Each card takes its own colour, in a fixed order, so a card keeps it whatever the filter finds.
+  const tones = ["orange", "purple", "green", "blue", "cyan", "pink", "yellow", "red"];
+  for (const [i, group] of groups.entries()) {
     const card = el.createEl("section");
+    card.style.setProperty("--sbd-accent", `var(--color-${tones[i % tones.length]})`);
     const head = card.createEl("h3");
     setIcon(head.createSpan(), group.icon);
     head.createSpan({ text: group.title });
@@ -511,6 +514,8 @@ async function renderSpace(w: Widget, el: HTMLElement, space: Space) {
         if ("kind" in row) await taskRow(w, list, row);
         else {
           const line = list.createDiv({ cls: "sbd-row" });
+          const tone = group.tone?.get(row);
+          if (tone) { line.addClass("is-tinted"); line.style.setProperty("--sbd-tone", `var(--color-${tone})`); }
           // Life area notes share a prefix; the list shows the area's own name.
           w.fileLink(line, row.file, undefined, group.detail ? label(row.file).replace(/^Life Area - /, "") : label(row.file));
           const detail = group.detail?.get(row) ?? row.status;

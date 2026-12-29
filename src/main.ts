@@ -20,8 +20,10 @@ interface Settings extends Record<Space, string> {
   /** Sample notes with a fingerprint of their content. */
   samples: Record<string, string>;
   schema: Schema;
+  /** Dashboards use their own sans-serif unless this asks for the theme's font. */
+  themeFont: boolean;
 }
-const DEFAULTS: Settings = { ...defaults, home: "", openOnStartup: false, language: "en", root: "", metrics: "", samples: {}, schema: "default" };
+const DEFAULTS: Settings = { ...defaults, home: "", openOnStartup: false, language: "en", root: "", metrics: "", samples: {}, schema: "default", themeFont: false };
 
 export default class SecondBrainDashboard extends Plugin {
   settings: Settings = { ...DEFAULTS };
@@ -112,11 +114,16 @@ export default class SecondBrainDashboard extends Plugin {
     await this.saveData(this.settings);
   }
 
+  onunload() {
+    document.body.removeClass("sbd-theme-font");
+  }
+
   applyConfig() {
     for (const key of Object.keys(defaults) as Space[]) config[key] = this.settings[key];
     config.root = this.settings.root;
     config.metrics = this.settings.metrics;
     config.schema = this.settings.schema;
+    document.body.toggleClass("sbd-theme-font", this.settings.themeFont);
     invalidate(this.app);
   }
 
@@ -198,6 +205,11 @@ class Tab extends PluginSettingTab {
     new Setting(el)
       .setName(t("Open at startup", "Buka saat Obsidian dimulai"))
       .addToggle((c) => c.setValue(p.settings.openOnStartup).onChange((v) => { p.settings.openOnStartup = v; void save(); }));
+    new Setting(el)
+      .setName(t("Use the theme's font", "Pakai font tema"))
+      .setDesc(t("Off: dashboards use their own clean sans-serif, the system font of each device. On: they follow your theme and appearance settings.",
+        "Mati: dashboard memakai font sans-serif bawaannya sendiri, font sistem di tiap perangkat. Nyala: mengikuti tema dan pengaturan tampilanmu."))
+      .addToggle((c) => c.setValue(p.settings.themeFont).onChange((v) => { p.settings.themeFont = v; p.applyConfig(); void save(); }));
     new Setting(el)
       .setName(t("Language", "Bahasa"))
       .setDesc(t("Command names change after you reload the plugin. Widget titles you already have keep their words; rename them in edit mode.", "Nama perintah berubah setelah plugin dimuat ulang. Judul widget yang sudah ada tidak ikut berubah; ganti lewat mode edit."))
