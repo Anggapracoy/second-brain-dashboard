@@ -62,6 +62,18 @@ async function test(schema) {
     files.push({ ...files[2], basename: "Idea " + i, path: "Idea " + i + ".md" });
     metadata.push(metadata[2]);
   }
+  if (superMode) {
+    config.personal = "personal, rowing";
+    for (const [path, frontmatter] of [
+      ["01 Sparks/Stroke timing.md", { type: "source", Subjects: ["[[Rowing]]"], Category: "[[Source]]" }],
+      ["01 Sparks/Loose idea.md", { type: "note", Category: [] }],
+      ["00 +/Unsorted.md", {}],
+      ["03 Subjects/Work.md", {}],
+    ]) {
+      files.push({ ...files[2], basename: path.split("/").pop().slice(0, -3), path });
+      metadata.push({ frontmatter });
+    }
+  }
   const view = new DashboardView();
   let opened;
   view.app = {
@@ -85,11 +97,18 @@ async function test(schema) {
   assert.match(body, /\[x\] Reply/);
   await click("knowledge");
   assert.match(el.textContent, /Research/);
-  assert.equal(el.querySelectorAll(".sbd-w-space a").length, 8);
-  el.querySelector(".sbd-w-space button:not([hidden])").click();
+  if (superMode) {
+    assert.match(el.textContent, /Loose idea/);
+    assert.match(el.textContent, /Unsorted/);
+    assert.match(el.textContent, /Stroke timing/);
+  }
+  const atomic = [...el.querySelectorAll("section")].find(s => s.querySelector("h3").textContent.includes("Atomic"));
+  assert.equal(atomic.querySelectorAll("a").length, 8);
+  atomic.querySelector("button:not([hidden])").click();
   await tick();
-  assert.equal(el.querySelectorAll(".sbd-w-space a").length, 10);
+  assert.equal(atomic.querySelectorAll("a").length, 10);
   await click("personal");
+  if (superMode) assert.match(el.textContent, /Stroke timing/);
   assert.match(el.textContent, /Personal garden/);
   assert.match(el.textContent, /Work Personal/);
   await click("Today");
