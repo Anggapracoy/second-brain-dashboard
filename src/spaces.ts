@@ -1,5 +1,5 @@
 import { Graph, Item, Node, isDone, slug } from "./graph";
-import { Space } from "./config";
+import { Space, SUPER } from "./config";
 import { moment } from "./vault";
 import { t } from "./i18n";
 
@@ -19,6 +19,7 @@ export function sections(space: Space, filter: string, g: Graph, today: string,
   const matches = matcher(filter);
   const selected = new Set<string>();
   const kinds = new Map<Node, string>();
+  const unfiled = new Set<Node>();
   const dates = new Map<Node, string>();
   const journal: Node[] = [];
   const all = [...g.nodes.values()];
@@ -26,6 +27,11 @@ export function sections(space: Space, filter: string, g: Graph, today: string,
     const f = metadata(n);
     const kind = [f.type, f.Category, f.category, f.categories].join(" ");
     kinds.set(n, kind);
+    if (space === "knowledge" && superMode) {
+      const category = [f.Category, f.category, f.categories].flat().some(v => String(v ?? "").trim());
+      const loose = !category && (!n.type || n.type === "note") && n.file.path.startsWith(SUPER.sparks + "/");
+      if (loose || /^00\s*\+\//.test(n.file.path)) unfiled.add(n);
+    }
     if (n.type === "meeting" || (space === "personal" && ["daily", "journal"].includes(n.type))) {
       const date = moment(String(f.date || n.file.basename), ["DD-MM-YYYY", "YYYY-MM-DD"], true);
       dates.set(n, date.isValid() ? date.format("YYYY-MM-DD") : n.date);
@@ -52,16 +58,20 @@ export function sections(space: Space, filter: string, g: Graph, today: string,
       group(t("Subjects & hubs", "Subjek & hub"), "network", n => n.type === "hub" || (superMode && n.type === "area")),
       group("Atomic", "brain", n => n.type !== "category" && atomic(kinds.get(n)!)),
       group(t("Sources", "Sumber"), "book", n => n.type === "source" || (n.type !== "category" && sources(kinds.get(n)!))),
-      group(t("Inbox", "Kotak masuk"), "inbox", n => inbox([n.file.path, kinds.get(n), n.status].join(" "))),
+      group(t("Inbox", "Kotak masuk"), "inbox", n => unfiled.has(n) || inbox([n.file.path, kinds.get(n), n.status].join(" "))),
     ];
   }
+  const topics = group(t("Subjects & hubs", "Subjek & hub"), "network",
+    n => n.type === "hub" || (superMode && n.file.path.startsWith(SUPER.subjects + "/")));
+  const isNote = (n: Node) => !["area", "hub", "category", "task", "project", "daily", "journal", "meeting"].includes(n.type);
   if (space === "personal") {
-    const habit = matcher("training, workout, exercise, habits, habit, latihan, olahraga, kebiasaan");
     const area = matcher("area, life areas");
     return [
       group(t("Life areas", "Area hidup"), "compass", n => area(kinds.get(n)!) || (!superMode && n.type === "area")),
       projects,
-      group(t("Training & habits", "Latihan & kebiasaan"), "activity", n => habit(n.file.path + " " + kinds.get(n))),
+      // A subject can identify a practice even when the title only names a technique.
+      group(t("Training, habits & personal notes", "Latihan, kebiasaan & catatan pribadi"), "activity", isNote),
+      topics,
       { title: t("Journal", "Jurnal"), icon: "notebook", notes: journal.sort(newest) },
     ];
   }
@@ -76,5 +86,7 @@ export function sections(space: Space, filter: string, g: Graph, today: string,
     { title: t("Next actions", "Langkah berikut"), icon: "list-checks", tasks: tasks.filter(i => !waiting(i) && (!i.due || i.due > today)) },
     { title: t("Waiting", "Menunggu"), icon: "hourglass", tasks: tasks.filter(waiting) },
     meetings,
+    topics,
+    group(t("Work notes", "Catatan kerja"), "notebook", n => isNote(n) || n.type === "journal"),
   ];
 }
