@@ -424,3 +424,4 @@ body:not(.sbd-theme-font) .sbd-view .sbd-body .markdown-rendered { font-family: 
 .sbd-w-area .sbd-area-section > span:first-child, .sbd-w-area .sbd-area-section svg { color: var(--sbd-tone, var(--text-muted)); }
 .sbd-wheel-name.is-tinted { display: flex; align-items: center; gap: 8px; }
 .sbd-wheel-name.is-tinted::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sbd-tone); }
+.sbd-area-warn { margin-bottom: 10px; padding: 8px 12px; border-radius: 10px; font-size: var(--font-ui-small); background: color-mix(in srgb, var(--color-orange) 14%, transparent); }

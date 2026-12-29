@@ -25,3 +25,8 @@ export function since(ms: number): string {
   if (min < 1) return t("just now", "baru saja");
   return min < 60 ? relative(-min, "minute") : min < 1440 ? relative(-Math.round(min / 60), "hour") : relative(-Math.round(min / 1440), "day");
 }
+
+/** "1 project", "2 projects" in English; Indonesian needs no plural. */
+export function count(n: number, one: string, many: string, id: string): string {
+  return t(`${n} ${n === 1 ? one : many}`, `${n} ${id}`);
+}

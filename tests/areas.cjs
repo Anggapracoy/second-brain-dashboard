@@ -7,7 +7,7 @@ const bundle = require("esbuild").buildSync({
 const mod = {};
 const obsidian = new Proxy({ moment: require("moment"), normalizePath: x => x }, { get: (o, k) => o[k] ?? class {} });
 new Function("module", "require", bundle.outputFiles[0].text)(mod, () => obsidian);
-const { lifeAreas, lifeArea, isLifeArea, recentRating } = mod.exports;
+const { lifeAreas, lifeArea, isLifeArea, recentRating, areaColor } = mod.exports;
 
 let mtime = 0;
 const fm = new Map();
@@ -59,4 +59,16 @@ for (const a of [health, leisure, career]) assert.ok(!a.scope.has("01 Sparks/Unf
 
 assert.deepEqual(recentRating(g, meta, by("01 Sparks/Life Area - Health.md")), { mean: 7, count: 2 });
 assert.equal(recentRating(g, meta, by("01 Sparks/Life Area - Leisure.md")), null);
+assert.deepEqual(health.strays, [], "a Subject link raises no warning");
+// Obsidian opens a same-named note in the area's own folder first, as it did with PEOPLE.
+const stray = node("01 Sparks/Health.md", "note");
+g.nodes.set(stray.file.path, stray);
+const near = (name, from) => name.toLowerCase() === "health" ? "01 Sparks/Health.md" : name.endsWith(".md") ? name : `${name}.md`;
+const mis = lifeArea(g, meta, by("01 Sparks/Life Area - Health.md"), near);
+assert.deepEqual(mis.strays.map(s => [s.node.file.path, s.subject.file.path]), [["01 Sparks/Health.md", "03 Subjects/HEALTH.md"]], "a link that opens a plain note instead of the Subject is flagged");
+g.nodes.delete(stray.file.path);
+
+assert.equal(areaColor({ "area-color": "Blue" }), "blue");
+assert.equal(areaColor({ "area-color": "teal", "area-order": 2 }), "yellow", "an unknown colour falls back to the order");
+assert.equal(areaColor({}), "red");
 console.log("areas: all checks passed");
