@@ -59,7 +59,7 @@ async function finish(w: Widget, i: Item) {
   } else await completeTask(w.app, i);
 }
 
-async function taskRow(w: Widget, el: HTMLElement, i: Item, source = true) {
+export async function taskRow(w: Widget, el: HTMLElement, i: Item, source = true) {
   const today = iso(moment());
   const row = el.createDiv({ cls: "sbd-task" });
   const box = row.createEl("input", { type: "checkbox", cls: "task-list-item-checkbox", attr: { "aria-label": t(`Complete: ${plain(i.text)}`, `Selesaikan: ${plain(i.text)}`) } });
@@ -169,7 +169,7 @@ const NAV = () => [
 ].join("\n");
 
 /** A dashboard named in a link is looked up beside the one that is open, so links work wherever the dashboards live. */
-const sibling = (w: Widget, name: string) => {
+export const sibling = (w: Pick<Widget, "app" | "sourcePath">, name: string) => {
   // A dashboard opened from a Backup folder still links to the current ones, never to the old copies beside it.
   const dir = (w.sourcePath.includes("/") ? w.sourcePath.slice(0, w.sourcePath.lastIndexOf("/") + 1) : "").replace(/Backup [^/]*\/$/, "");
   return w.app.vault.getFileByPath(`${dir}${name}.brain`) ? `${dir}${name}.brain` : dashboardPath(name);
@@ -199,7 +199,7 @@ export const workflow: WidgetType[] = [
         const [name, icon, target = ""] = line.split("|").map((x) => x.trim());
         const path = /\.\w+$/.test(target) ? target : sibling(w, target);
         const b = list.createEl("button", { cls: "sbd-nav" });
-        if (path === w.sourcePath) { b.addClass("is-active"); b.setAttribute("aria-current", "page"); }
+        if (!w.host.inSpace && path === w.sourcePath) { b.addClass("is-active"); b.setAttribute("aria-current", "page"); }
         setIcon(b.createSpan(), getIcon(icon ?? "") ? icon : "circle");
         b.createSpan({ text: name });
         w.scope.registerDomEvent(b, "click", (e) => {

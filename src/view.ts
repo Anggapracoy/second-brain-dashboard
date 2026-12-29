@@ -2,7 +2,10 @@ import { Component, Keymap, Menu, Notice, TFile, TextFileView, WorkspaceLeaf, de
 import { Dashboard, WidgetConfig, clampH, clampW, newId, parseDashboard, serializeDashboard } from "./model";
 import { AddWidgetModal, WidgetModal } from "./modals";
 import { HOVER_SOURCE, Host, WIDGETS, Widget } from "./widgets";
-import { invalidate } from "./graph";
+import { config, isSuper, Space } from "./config";
+import { sections } from "./spaces";
+import { sibling, taskRow } from "./workflow";
+import { graph, invalidate, label } from "./graph";
 import { moment } from "./vault";
 import { t } from "./i18n";
 
@@ -12,6 +15,8 @@ const UNDO_LIMIT = 50;
 let handoff: { path: string; date: ReturnType<typeof moment> } | null = null;
 
 export class DashboardView extends TextFileView {
+  private space?: Space;
+  private context?: Widget;
   private dash: Dashboard | null = null;
   private editing = false;
   private undoStack: string[] = [];
@@ -31,7 +36,7 @@ export class DashboardView extends TextFileView {
     go: (path, e, date) => {
       const file = this.app.vault.getFileByPath(path);
       if (!file) { new Notice(t(`File not found: ${path}`, `Berkas tidak ditemukan: ${path}`)); return; }
-      if (file === this.file && !(e && Keymap.isModEvent(e))) { this.host.setDate(date ?? moment()); return; }
+      if (file === this.file && !(e && Keymap.isModEvent(e))) { this.leaveSpace(); this.host.setDate(date ?? moment()); return; }
       handoff = date ? { path, date } : null;
       void this.app.workspace.getLeaf(e ? Keymap.isModEvent(e) : false).openFile(file);
     },
@@ -108,6 +113,7 @@ export class DashboardView extends TextFileView {
 
   setViewData(data: string, clear: boolean) {
     if (clear) {
+      this.space = undefined;
       this.undoStack = [];
       this.editing = false;
       this.host.date = handoff && handoff.path === this.file?.path ? handoff.date : moment();
@@ -143,6 +149,7 @@ export class DashboardView extends TextFileView {
     this.root = null;
     this.sizes?.disconnect();
     this.sizes = null;
+    this.context = undefined;
     this.widgets.clear();
     this.contentEl.empty();
   }
@@ -159,6 +166,7 @@ export class DashboardView extends TextFileView {
   }
 
   undo() {
+    this.leaveSpace();
     const last = this.undoStack.pop();
     if (!last) { new Notice(t("Nothing to undo.", "Tidak ada yang bisa dibatalkan.")); return; }
     this.dash = parseDashboard(last);
@@ -167,12 +175,14 @@ export class DashboardView extends TextFileView {
   }
 
   toggleEdit() {
+    this.leaveSpace();
     if (!this.dash) return;
     this.editing = !this.editing;
     this.applyMode();
   }
 
   addWidget() {
+    this.leaveSpace();
     if (!this.dash) return;
     new AddWidgetModal(this.app, (type) => {
       const opts: Record<string, any> = {};
@@ -258,6 +268,38 @@ export class DashboardView extends TextFileView {
     this.editAction.setAttribute("aria-label", this.editing ? t("Done editing", "Selesai mengedit") : t("Edit dashboard", "Edit dashboard"));
   }
 
+  private leaveSpace() {
+    if (!this.space) return;
+    this.space = undefined;
+    this.renderAll();
+  }
+
+  private navigationBar() {
+    if (!this.dash?.widgets.some(w => w.type === "nav")) return;
+    const nav = this.contentEl.createEl("nav", { cls: "sbd-spaces", attr: { "aria-label": t("Spaces", "Ruang") } });
+    const links: [Space | "Today" | "Home", string, string][] = [
+      ["Home", "Headquarters", "house"], ["Today", t("Today", "Hari ini"), "sun"],
+      ["work", t("Work", "Kerja"), "briefcase"], ["knowledge", t("Knowledge", "Pengetahuan"), "brain"],
+      ["personal", t("Personal", "Pribadi"), "heart"],
+    ];
+    for (const [key, title, icon] of links) {
+      const file = key === "Today" || key === "Home";
+      const path = file ? sibling({ app: this.app, sourcePath: this.file?.path ?? "" }, key) : "";
+      if (file && !this.app.vault.getFileByPath(path)) continue;
+      const b = nav.createEl("button", { attr: { "data-space": key } });
+      setIcon(b.createSpan(), icon);
+      b.createSpan({ text: title });
+      if (this.space ? this.space === key : file && this.file?.path === path) b.setAttribute("aria-current", "page");
+      b.onclick = e => {
+        if (file) return this.host.go(path, e);
+        this.space = key;
+        this.renderAll();
+        this.contentEl.scrollTop = 0;
+        this.contentEl.querySelector<HTMLElement>(".sbd-spaces [aria-current]")?.focus();
+      };
+    }
+  }
+
   private renderAll() {
     const scroll = this.contentEl.scrollTop;
     this.reset();
@@ -274,13 +316,25 @@ export class DashboardView extends TextFileView {
     tool("undo-2", t("Undo", "Batalkan"), () => this.undo());
     tool("check", t("Done", "Selesai"), () => this.toggleEdit(), true);
 
+    this.navigationBar();
+    this.host.inSpace = !!this.space;
     const page = this.contentEl.createDiv({ cls: "sbd-page" });
     this.sideEl = page.createDiv({ cls: "sbd-side" });
     this.gridEl = page.createDiv({ cls: "sbd-grid" });
     this.sizes = new ResizeObserver((list) => {
       for (const { target } of list) this.fit(target as HTMLElement);
     });
-    for (const cfg of this.dash!.widgets) this.renderWidget(cfg, root);
+    for (const cfg of this.dash!.widgets) {
+      if (!this.space || WIDGETS[cfg.type]?.side) this.renderWidget(cfg, root);
+    }
+    if (this.space) {
+      this.gridEl.addClass("sbd-context");
+      const space = this.space;
+      this.context = root.addChild(new Widget(this.app,
+        { id: "context", type: "space", w: 12, h: 1, opts: {} },
+        this.file?.path ?? "", this.gridEl, () => {}, this.host, () => {},
+        (widget, el) => renderSpace(widget, el, space)));
+    }
     if (!this.dash!.widgets.length) {
       const d = this.contentEl.createDiv({ cls: "sbd-empty" });
       setIcon(d.createDiv(), "layout-dashboard");
@@ -337,6 +391,7 @@ export class DashboardView extends TextFileView {
     // A hidden tab catches up when it is shown again.
     if (!this.contentEl.isShown()) { this.stale = true; return; }
     this.stale = false;
+    void this.context?.redraw();
     for (const w of this.widgets.values()) {
       if (!WIDGETS[w.cfg.type]?.live) continue;
       // Do not take a field away while someone types in it.
@@ -427,5 +482,42 @@ export class DashboardView extends TextFileView {
       show(from);
       if (ok && (next.w !== from.w || next.h !== from.h)) this.change(() => show(next));
     });
+  }
+}
+
+async function renderSpace(w: Widget, el: HTMLElement, space: Space) {
+  const g = await graph(w.app);
+  const groups = sections(space, config[space], g, moment().format("YYYY-MM-DD"),
+    n => w.app.metadataCache.getFileCache(n.file)?.frontmatter ?? {}, isSuper());
+  const intro = el.createDiv({ cls: "sbd-space-intro" });
+  intro.createEl("h2", { text: { work: t("Work", "Kerja"), personal: t("Personal", "Pribadi"), knowledge: t("Knowledge", "Pengetahuan") }[space] });
+  intro.createDiv({ cls: "sbd-muted", text: config[space] || (space === "knowledge" ? t("All topics", "Semua topik") : t("Set keywords in settings", "Atur kata kunci di pengaturan")) });
+  for (const group of groups) {
+    const card = el.createEl("section");
+    const head = card.createEl("h3");
+    setIcon(head.createSpan(), group.icon);
+    head.createSpan({ text: group.title });
+    const rows = group.notes ?? group.tasks ?? [];
+    head.createSpan({ cls: "sbd-muted", text: String(rows.length) });
+    if (!rows.length) card.createDiv({ cls: "sbd-muted", text: t("No matches", "Tidak ada hasil") });
+    let offset = 0;
+    const list = card.createDiv();
+    const more = card.createEl("button", { cls: "sbd-chip", text: t("Show more", "Tampilkan lagi") });
+
+    const batch = async () => {
+      more.hidden = true;
+      for (const row of rows.slice(offset, offset + 8)) {
+        if ("kind" in row) await taskRow(w, list, row);
+        else {
+          const line = list.createDiv({ cls: "sbd-row" });
+          w.fileLink(line, row.file, undefined, label(row.file));
+          if (row.status) line.createSpan({ cls: "sbd-muted", text: row.status });
+        }
+      }
+      offset += 8;
+      more.hidden = offset >= rows.length;
+    };
+    more.onclick = batch;
+    await batch();
   }
 }

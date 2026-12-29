@@ -6,11 +6,11 @@ import { dashboardPath, workflow } from "./workflow";
 import { SetupModal, createBlank, looksSuper, removeSamples, setup, rebuildSuper, setupSuper } from "./setup";
 import { CreateModal, KINDS, Kind, TemplateModal } from "./create";
 import { registerBlock } from "./block";
-import { SUPER, Schema, config, defaultMetrics, inRoot } from "./config";
+import { SUPER, Schema, Space, defaults, config, defaultMetrics, inRoot } from "./config";
 import { invalidate } from "./graph";
 import { Lang, setLang, t } from "./i18n";
 
-interface Settings {
+interface Settings extends Record<Space, string> {
   home: string;
   openOnStartup: boolean;
   language: Lang;
@@ -21,7 +21,7 @@ interface Settings {
   samples: Record<string, string>;
   schema: Schema;
 }
-const DEFAULTS: Settings = { home: "", openOnStartup: false, language: "en", root: "", metrics: "", samples: {}, schema: "default" };
+const DEFAULTS: Settings = { ...defaults, home: "", openOnStartup: false, language: "en", root: "", metrics: "", samples: {}, schema: "default" };
 
 export default class SecondBrainDashboard extends Plugin {
   settings: Settings = { ...DEFAULTS };
@@ -113,6 +113,7 @@ export default class SecondBrainDashboard extends Plugin {
   }
 
   applyConfig() {
+    for (const key of Object.keys(defaults) as Space[]) config[key] = this.settings[key];
     config.root = this.settings.root;
     config.metrics = this.settings.metrics;
     config.schema = this.settings.schema;
@@ -127,9 +128,10 @@ export default class SecondBrainDashboard extends Plugin {
       }
       const r = o.super ? await setupSuper(this.app) : await setup(this.app, o);
       Object.assign(this.settings.samples, r.samples);
-      await this.setHome(r.home);
+      const today = this.app.vault.getFileByPath(dashboardPath("Today"));
+      if (!this.app.vault.getFileByPath(this.settings.home)) await this.setHome(today?.path ?? r.home);
       new Notice(t(`Your second brain is ready. ${r.made} files created.`, `Second brain Anda siap. ${r.made} berkas dibuat.`));
-      const f = this.app.vault.getFileByPath(r.home);
+      const f = this.app.vault.getFileByPath(this.settings.home) ?? this.app.vault.getFileByPath(r.home);
       if (f) await this.show(f);
     }).open();
   }
@@ -176,6 +178,15 @@ class Tab extends PluginSettingTab {
     const { containerEl: el, plugin: p } = this;
     const save = () => p.saveData(p.settings);
     el.empty();
+    const names = { work: t("Work", "Kerja"), knowledge: t("Knowledge", "Pengetahuan"), personal: t("Personal", "Pribadi") };
+    for (const key of Object.keys(names) as Space[]) {
+      new Setting(el).setName(names[key])
+        .setDesc(t("Match paths, tags or properties. Separate phrases with commas. Reopen the dashboard to refresh.", "Cocokkan jalur, tag atau properti. Pisahkan dengan koma. Buka kembali dashboard untuk menyegarkan."))
+        .addText(c => c.setValue(p.settings[key]).onChange(value => {
+          config[key] = p.settings[key] = value;
+          void save();
+        }));
+    }
     new Setting(el)
       .setName(t("Home dashboard", "Dashboard utama"))
       .setDesc(t("Opens from the ribbon icon and at startup.", "Dibuka dari ikon ribbon dan saat Obsidian dimulai."))

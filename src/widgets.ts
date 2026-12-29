@@ -43,6 +43,7 @@ export interface WidgetType {
 
 /** What a widget can ask of the dashboard around it. */
 export interface Host {
+  inSpace?: boolean;
   /** The day that the journal widgets on this dashboard show. */
   date: ReturnType<typeof moment>;
   setDate(d: ReturnType<typeof moment>): void;
@@ -64,7 +65,8 @@ export class Widget extends Component implements HoverParent {
     /** Save a change that the widget made to its own options. */
     public update: (opts: Record<string, any>) => void,
     public host: Host,
-    private drawn: (el: HTMLElement) => void
+    private drawn: (el: HTMLElement) => void,
+    private renderer?: WidgetType["render"]
   ) { super(); }
 
   onload() { void this.redraw(); }
@@ -74,7 +76,7 @@ export class Widget extends Component implements HoverParent {
     const run = ++this.run;
     if (this.scope) this.removeChild(this.scope);
     const scope = (this.scope = this.addChild(new Component()));
-    const type = WIDGETS[this.cfg.type];
+    const type = this.renderer ? { type: this.cfg.type, live: true, render: this.renderer } : WIDGETS[this.cfg.type];
     const el = createDiv({ cls: `sbd-w sbd-w-${type ? type.type : "unknown"}` });
     // Native embeds need a parent in the document before they render.
     const old = Array.from(this.bodyEl.children);
