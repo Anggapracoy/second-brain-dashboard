@@ -4,7 +4,7 @@ import { areaColor, isLifeArea, lifeArea, recentRating } from "./areas";
 import { Graph, Item, Node, areaOf, childrenOf, graph, isDone, label, lastActivity, ofType, slug, subtree, within } from "./graph";
 import { Metric, SUPER, inRoot, isSuper, metrics, showMetric, templatesFolder } from "./config";
 import { CreateModal, KINDS, Kind, addLog, openPeriodNote, periodPath } from "./create";
-import { DayEntry, PERIOD_FORMAT, Period, completeTask, dailyRollup, inFolder, moment, splitPaths } from "./vault";
+import { DayEntry, PERIOD_FORMAT, Period, appendToSection, completeTask, dailyRollup, inFolder, moment, splitPaths } from "./vault";
 import { InputSuggest } from "./suggest";
 import { relative, t } from "./i18n";
 
@@ -413,6 +413,48 @@ export const workflow: WidgetType[] = [
           touched = false;
           time.value = moment().format("HH:mm");
           draw();
+        } catch (e) {
+          console.error("DIVERDECK", e);
+          new Notice(t(`Could not save: ${(e as Error).message}`, `Gagal menyimpan: ${(e as Error).message}`));
+        } finally { save.disabled = false; area.focus(); }
+      };
+      w.scope.registerDomEvent(save, "click", () => void submit());
+      w.submitKey(area, submit);
+    },
+  },
+  {
+    type: "write", icon: "pencil-line", size: [7, 6], live: true, auto: true,
+    name: () => t("Write in a section", "Tulis di bagian"),
+    desc: () => t("Shows one heading of the daily note and adds what you type to it, without opening the note", "Menampilkan satu heading catatan harian dan menambahkan yang Anda ketik ke sana, tanpa membuka catatannya"),
+    fields: () => [periodField("day"), { key: "heading", kind: "text", name: "Heading", default: "Daily Note" }],
+    async render(w, el) {
+      const p = periodOf(w, "day");
+      const heading = String(w.cfg.opts.heading ?? "").trim() || "Daily Note";
+      const f = w.app.vault.getFileByPath(periodPath(w.app, p, w.host.date));
+      // What you are typing survives the redraw a change to the note brings.
+      const s = ((w as State<{ draft: string }>).s ??= { draft: "" });
+      const has = f && w.app.metadataCache.getFileCache(f)?.headings?.some((h) => h.heading === heading);
+      if (has) await embed(w, el.createDiv({ cls: "sbd-write-shown" }), f.path, heading, "heading");
+      const area = el.createEl("textarea", { attr: { rows: 3, placeholder: t(`Write in ${heading}…`, `Tulis di ${heading}…`), "aria-label": heading } });
+      area.value = s.draft;
+      w.scope.registerDomEvent(area, "input", () => { s.draft = area.value; });
+      const foot = el.createDiv({ cls: "sbd-capture-foot" });
+      const go = foot.createEl("button", { cls: "sbd-text-btn", text: t("Open note", "Buka catatan") });
+      w.scope.registerDomEvent(go, "click", async (e) => {
+        const note = await openPeriodNote(w.app, p, w.host.date);
+        await w.app.workspace.getLeaf(Keymap.isModEvent(e) || "tab").openFile(note);
+        await w.app.workspace.openLinkText(`${note.path}#${heading}`, "");
+      });
+      const save = foot.createEl("button", { cls: "mod-cta", text: t("Add", "Tambah") });
+      const submit = async () => {
+        // Each line becomes a bullet, as you would write it in the note.
+        const lines = area.value.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => (/^([-*+]|\d+\.)\s/.test(l) ? l : `- ${l}`));
+        if (save.disabled || !lines.length) return;
+        save.disabled = true;
+        try {
+          const note = await openPeriodNote(w.app, p, w.host.date);
+          await w.app.vault.process(note, (d) => appendToSection(d, heading, lines));
+          area.value = s.draft = "";
         } catch (e) {
           console.error("DIVERDECK", e);
           new Notice(t(`Could not save: ${(e as Error).message}`, `Gagal menyimpan: ${(e as Error).message}`));

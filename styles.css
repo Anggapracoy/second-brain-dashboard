@@ -209,6 +209,9 @@
 .sbd-logform input[type="time"] { flex: 0 0 105px; }
 .sbd-logform input:last-child { flex: 2 1 180px; }
 .sbd-w-logentry textarea { width: 100%; resize: vertical; }
+.sbd-w-write { display: flex; flex-direction: column; gap: var(--size-4-2); }
+.sbd-w-write textarea { width: 100%; resize: vertical; min-height: 64px; }
+.sbd-write-shown { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .sbd-search { width: 100%; margin-bottom: var(--size-4-2); }
 
 /* Tables */

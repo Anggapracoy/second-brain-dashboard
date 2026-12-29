@@ -150,3 +150,32 @@ export async function dailyRollup(app: App, start: ReturnType<typeof moment>, pe
   }
   return out;
 }
+
+/**
+ * Adds lines at the end of one heading's section and changes nothing else in the note:
+ * blank lines, callouts and code blocks stay as they are. A last empty bullet is filled
+ * in instead of left above the text. A note without the heading gets it at the end.
+ */
+export function appendToSection(doc: string, heading: string, lines: string[]): string {
+  if (!lines.length) return doc;
+  const rows = doc.split("\n");
+  const name = heading.trim().toLowerCase();
+  let fence = false, at = -1, level = 0, end = rows.length;
+  for (let i = 0; i < rows.length; i++) {
+    if (/^\s*(```|~~~)/.test(rows[i])) fence = !fence;
+    if (fence) continue;
+    const m = rows[i].match(/^(#{1,6})\s+(.*?)\s*#*\s*$/);
+    if (!m) continue;
+    if (at < 0) { if (m[2].trim().toLowerCase() === name) { at = i; level = m[1].length; } }
+    else if (m[1].length <= level) { end = i; break; }
+  }
+  if (at < 0) {
+    const body = doc.replace(/\n*$/, "");
+    return `${body}${body ? "\n\n" : ""}## ${heading.trim()}\n${lines.join("\n")}\n`;
+  }
+  let last = end - 1;
+  while (last > at && rows[last].trim() === "") last--;
+  if (last > at && /^\s*[-*+]\s*$/.test(rows[last])) rows.splice(last--, 1);
+  rows.splice(last + 1, 0, ...lines);
+  return rows.join("\n");
+}
