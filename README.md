@@ -124,6 +124,7 @@ In plugin settings, enter comma-separated words or phrases for each space, then 
 A life area is an ongoing responsibility, such as Health or Career. Each one is a note with `type: area` and `area-role: life-area`. Its `area-subjects` list names the Subjects it looks after, and `area-notes` can name notes directly when no Subject fits. Everything filed under those Subjects through `Subjects` or `up` belongs to the area. Older notes need no new property.
 
 - Put a `second-brain` block containing `area` in the note to list active projects, open tasks, logs and notes from those Subjects. Tasks keep their source and can be checked off in place.
+- If a name in `area-subjects` opens a plain note while a Subject of the same name sits in another folder, the block says so and shows the link to write instead, with the Subject's folder.
 - One Subject may belong to several areas. Notes that fit no area stay unassigned.
 - `area-rating` names the weekly property the area is rated with, such as `rate-health`. The block shows the mean of the latest rated weeks, and the weekly wheel links each rating to its area note.
 - `area-color` gives an area one of Obsidian's colours (red, orange, yellow, green, cyan, blue, purple, pink). Without it, the area takes one by `area-order`. The colour tints its row in Personal, its Headquarters shortcut, its block and its weekly rating.

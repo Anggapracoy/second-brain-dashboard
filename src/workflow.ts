@@ -434,12 +434,15 @@ export const workflow: WidgetType[] = [
       if (!node || !isLifeArea(meta(node))) return empty(el, "compass", t("This block shows a life area. Its note needs area-role: life-area and area-subjects.", "Blok ini menampilkan area hidup. Catatannya perlu area-role: life-area dan area-subjects."));
       const a = lifeArea(g, meta, node, (name, from) => w.app.metadataCache.getFirstLinkpathDest(name, from)?.path);
       el.style.setProperty("--sbd-tone", `var(--color-${areaColor(meta(node))})`);
+      for (const s of a.strays) el.createDiv({ cls: "sbd-area-warn", text: t(
+        `[[${s.name}]] opens ${s.node.file.path}, not the Subject of that name. Write it with its folder: [[${s.subject.file.path.replace(/\.md$/, "")}|${s.name}]].`,
+        `[[${s.name}]] membuka ${s.node.file.path}, bukan Subject bernama sama. Tulis dengan foldernya: [[${s.subject.file.path.replace(/\.md$/, "")}|${s.name}]].`) });
       const head = el.createDiv({ cls: "sbd-area-head" });
       const chips = head.createDiv({ cls: "sbd-pills" });
       for (const r of a.roots) w.fileLink(chips.createSpan({ cls: "sbd-pill" }), r.file, undefined, label(r.file));
       if (!a.roots.length) chips.createSpan({ cls: "sbd-muted", text: t("No Subjects mapped yet.", "Belum ada Subject yang dipetakan.") });
       const rating = recentRating(g, meta, node);
-      if (rating) head.createDiv({ cls: "sbd-muted", text: t(`Weekly rating ${Math.round(rating.mean * 10) / 10}/10, last ${rating.count} rated weeks`, `Rating mingguan ${Math.round(rating.mean * 10) / 10}/10, ${rating.count} minggu terakhir yang dinilai`) });
+      if (rating) head.createDiv({ cls: "sbd-muted", text: t(`Weekly rating ${Math.round(rating.mean * 10) / 10}/10, over the last ${rating.count === 1 ? "rated week" : `${rating.count} rated weeks`}`, `Rating mingguan ${Math.round(rating.mean * 10) / 10}/10, dari ${rating.count} minggu terakhir yang dinilai`) });
       const section = (title: string, icon: string, count: number) => {
         const h = el.createDiv({ cls: "sbd-day-head sbd-area-section" });
         setIcon(h.createSpan(), icon);

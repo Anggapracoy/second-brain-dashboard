@@ -23,6 +23,8 @@ export interface Area {
   node: Node;
   /** The Subjects and notes the area names, as nodes of the vault. */
   roots: Node[];
+  /** Names in area-subjects that open a plain note while a Subject of the same name exists elsewhere. */
+  strays: { name: string; node: Node; subject: Node }[];
   /** Every note below the roots, the roots and the area itself. */
   scope: Set<string>;
   projects: Node[];
@@ -65,6 +67,15 @@ const LISTED_ELSEWHERE = ["area", "hub", "category", "task", "project", "daily",
 
 export function lifeArea(g: Graph, meta: Meta, node: Node, resolve: Resolve = fallback(g)): Area {
   const fm = meta(node);
+  const strays: { name: string; node: Node; subject: Node }[] = [];
+  for (const v of values(fm["area-subjects"])) {
+    const name = target(v);
+    const path = name ? resolve(name, node.file.path) : undefined;
+    const n = path ? g.nodes.get(path) : undefined;
+    const hub = (x: Node) => x.type === "area" || x.type === "hub";
+    const subject = n && !hub(n) ? [...g.nodes.values()].find((x) => hub(x) && x.file.basename.toLowerCase() === n.file.basename.toLowerCase()) : undefined;
+    if (n && subject) strays.push({ name, node: n, subject });
+  }
   const roots = [...values(fm["area-subjects"]), ...values(fm["area-notes"])].map((v) => {
     const name = target(v);
     const path = name ? resolve(name, node.file.path) : undefined;
@@ -80,7 +91,7 @@ export function lifeArea(g: Graph, meta: Meta, node: Node, resolve: Resolve = fa
   const all = [...g.nodes.values()].filter(inScope);
   const touches = (i: Item) => scope.has(i.file.path) || i.links.some((p) => scope.has(p));
   return {
-    node, roots, scope,
+    node, roots, strays, scope,
     projects: all.filter((n) => n.type === "project" && !isDone(n.status))
       .sort((a, b) => (a.due || "~").localeCompare(b.due || "~") || a.file.basename.localeCompare(b.file.basename)),
     tasks: g.tasks.filter(touches).sort((a, b) => (a.due || "~").localeCompare(b.due || "~")),
