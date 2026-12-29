@@ -136,37 +136,33 @@ function superPages(app: App): Record<string, WidgetConfig[]> {
     .filter(([n]) => has(`${SUPER.templates}/${n} Template.md`)).map(([n, icon]) => ({ kind: "template", target: `${SUPER.templates}/${n} Template.md`, label: n, icon }));
   const hq = "⁕HEADQUARTERS.md";
   const heading = (text: string) => W("markdown", "", "text", 12, 1, { text: `## ${text}` }, { plain: true, ...auto });
-  // Quick Access of HEADQUARTERS, without the links whose notes are gone.
+  // Shortcuts to the life area notes that exist.
   const areas = [["Health", "heart-pulse"], ["Wealth", "wallet"], ["Career", "briefcase"], ["Personal Development", "sprout"], ["Social", "users"], ["Leisure", "palette"], ["Environment", "house"]]
     .filter(([n]) => has(`${SUPER.sparks}/Life Area - ${n}.md`)).map(([n, icon]) => ({ kind: "file", target: `${SUPER.sparks}/Life Area - ${n}.md`, label: n, icon }));
-  const quick = [["02 Categories/Journal.md", "Journal", "notebook"], ["01 Sparks/Weekly Home Dashboard.md", "Weekly Home Dashboard", "calendar-range"], ["05 AIOS/✱ Index.md", "AIOS Index", "folder-tree"], ["01 Sparks/Recents.md", "Recents", "history"]]
-    .filter(([f]) => has(f)).map(([target, label, icon]) => ({ kind: "file", target, label, icon }));
   const baseOr = (name: string, title: string, icon: string, w: number, color = "") => has(base(name)) ? [W("base", title, icon, w, 8, { file: base(name) }, color ? { color } : {})] : [];
   const part = (heading: string, _title: string, icon: string) => has(hq) ? [W("embed", "", icon, 4, 5, { file: hq, sub: heading }, auto)] : [];
   return {
     // HEADQUARTERS as one overview: journal, knowledge and system. Parts of the old note are read live from it.
     Home: [
       nav(), W("header", "", "sun", 12, 2, {}, { plain: true }),
-      ...(quick.length ? [W("links", "Quick Access", "zap", 12, 2, { items: quick }, auto)] : []),
-      W("tasks", t("Due today or overdue", "Jatuh tempo hari ini atau lewat"), "list-checks", 6, 6, { filter: "today", limit: 20 }, { color: "green", ...auto }),
-      W("tasks", t("Next tasks", "Tugas berikutnya"), "list-todo", 6, 6, { filter: "all", group: "due", limit: 15 }, auto),
-      ...(has(hq) ? [W("callout", "", "calendar-check", 12, 8, { file: hq, find: "Hari Ini" }, { color: "blue", ...auto })] : []),
+      // Make something first, then find it: one compact row of new-note buttons, then Subjects and life areas, like a Notion home.
+      W("links", t("New", "Buat baru"), "plus", 12, 2, { compact: true, items: [make("task", t("Task", "Tugas")), make("project", "Projects"), make("meeting", t("Meeting", "Rapat")), make("note", "Atomic"), make("source", "Source"),
+        // A template whose name a button above already gives (Meeting) is left out, so each kind shows once.
+        ...tpls.filter((x) => !["task", "projects", "project", "meeting", "atomic", "source"].includes(x.label.toLowerCase())), { kind: "command", target: "second-brain-dashboard:new-from-template", label: t("Other template…", "Template lain…"), icon: "file-plus" }] }, auto),
+      ...baseOr("Maps Of Contents", "Subjects", "map", 12, "green"),
+      // The seven life areas: ongoing responsibilities, each gathering the Subjects it looks after.
+      ...(areas.length ? [W("links", t("Life areas", "Area hidup"), "compass", 12, 2, { compact: true, items: areas }, auto)] : []),
+      W("tasks", t("Tasks", "Tugas"), "list-checks", 12, 6, { filter: "tabs", limit: 30 }, { color: "green", ...auto }),
       heading(t("Journal", "Jurnal")),
       W("logentry", t("Add log", "Tambah log"), "square-plus", 6, 4, {}, auto), logs("day", t("Today", "Hari ini"), 6),
       logs("week", t("This week", "Minggu ini"), 6), logs("month", t("This month", "Bulan ini"), 6),
-      // The seven life areas: ongoing responsibilities, each gathering the Subjects it looks after.
-      ...(areas.length ? [W("links", t("Life areas", "Area hidup"), "compass", 12, 2, { items: areas }, auto)] : []),
       heading(t("Knowledge", "Pengetahuan")),
-      ...baseOr("Maps Of Contents", "Subjects", "map", 12, "green"),
       W("projects", t("Projects", "Proyek"), "target", 12, 7, {}, { color: "purple", ...auto }),
       ...(has(base("Knowledge")) ? [W("base", "Atomic", "brain", 6, 8, { file: base("Knowledge"), sub: "Atomic" }, { color: "purple" }), W("base", t("Sources", "Sumber"), "book", 6, 8, { file: base("Knowledge"), sub: "Sources" })]
         : [...baseOr("Atomic", "Atomic", "brain", 6, "purple"), ...baseOr("Sources", t("Sources", "Sumber"), "book", 6)]),
       W("links", t("Categories", "Kategori"), "folder", 12, 2, { items: ["Atomic", "Clippings", "Evergreen", "Journal", "Projects", "Source", "Statements", "Tasks", "Things"].filter((c) => has(`02 Categories/${c}.md`)).map((c) => ({ kind: "file", target: `02 Categories/${c}.md`, label: c, icon: "folder" })) }, auto),
       heading(t("System", "Sistem")),
       ...part("⚡ Active", "Active", "zap"), ...part("📂 Categories", "Categories", "folder"),
-      W("links", t("New", "Buat baru"), "plus", 4, 4, { items: [make("task", t("Task", "Tugas")), make("project", "Projects"), make("meeting", t("Meeting", "Rapat")), make("note", "Atomic"), make("source", "Source"),
-        { kind: "command", target: "second-brain-dashboard:new-from-template", label: t("From template…", "Dari template…"), icon: "file-plus" }] }),
-      ...(tpls.length ? [W("links", t("New from template", "Baru dari template"), "file-plus", 12, 2, { items: tpls }, auto)] : []),
       ...baseOr("Journal", t("Journal notes", "Catatan jurnal"), "notebook", 6), ...baseOr("Recent", t("Recently changed", "Baru diubah"), "clock", 6),
       ...baseOr("AIOS Wiki", "AI Wiki", "bot", 12),
     ],

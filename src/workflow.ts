@@ -539,7 +539,7 @@ export const workflow: WidgetType[] = [
     name: () => t("Tasks", "Tugas"),
     desc: () => t("Open tasks and task notes, by due date or project", "Tugas terbuka dan catatan tugas, menurut tenggat atau proyek"),
     fields: () => [
-      { key: "filter", kind: "select", name: t("Show", "Tampilkan"), default: "all", options: { all: t("All open tasks", "Semua tugas terbuka"), dated: t("With a due date", "Yang punya tenggat"), today: t("Due today or overdue", "Jatuh tempo hari ini atau lewat") } },
+      { key: "filter", kind: "select", name: t("Show", "Tampilkan"), default: "all", options: { all: t("All open tasks", "Semua tugas terbuka"), dated: t("With a due date", "Yang punya tenggat"), today: t("Due today or overdue", "Jatuh tempo hari ini atau lewat"), tabs: t("Tabs: today, tomorrow, this week, all", "Tab: hari ini, besok, minggu ini, semua") } },
       { key: "group", kind: "select", name: t("Group by", "Kelompokkan menurut"), default: "", options: { "": t("Nothing", "Tanpa kelompok"), due: t("Due date", "Tenggat"), project: t("Project", "Proyek") } },
       { key: "tag", kind: "text", name: t("Only with tag", "Hanya dengan tag"), placeholder: "#task", desc: t("Leave empty to include every checkbox.", "Kosongkan untuk menyertakan semua checkbox.") },
       underField(),
@@ -550,10 +550,29 @@ export const workflow: WidgetType[] = [
     async render(w, el) {
       const o = w.cfg.opts, g = await graph(w.app), today = iso(moment()), set = underSet(w, g), skip = splitPaths(o.exclude);
       const tag = o.tag ? "#" + String(o.tag).replace(/^#/, "") : "";
-      const all = g.tasks.filter((i) =>
-        (o.filter === "dated" ? i.due : o.filter === "today" ? i.due && i.due <= today : true)
-        && (!tag || i.tags.includes(tag) || (tag === "#task" && i.kind === "question")) && (!set || within(i, set))
+      const open = g.tasks.filter((i) =>
+        (!tag || i.tags.includes(tag) || (tag === "#task" && i.kind === "question")) && (!set || within(i, set))
         && inFolder(i.file.path, o.folder) && !skip.some((x) => inFolder(i.file.path, x)));
+      let all = open.filter((i) => (o.filter === "dated" ? i.due : o.filter === "today" ? i.due && i.due <= today : true));
+      if (o.filter === "tabs") {
+        // One card, several horizons. Overdue tasks stay in Today and This week until they are done.
+        const tomorrow = iso(moment().add(1, "day")), weekEnd = iso(moment().add(7, "days"));
+        const tabs: Record<string, [string, (i: Item) => boolean]> = {
+          today: [t("Today", "Hari ini"), (i) => !!i.due && i.due <= today],
+          tomorrow: [t("Tomorrow", "Besok"), (i) => i.due === tomorrow],
+          week: [t("This week", "Minggu ini"), (i) => !!i.due && i.due <= weekEnd],
+          all: [t("All", "Semua"), () => true],
+        };
+        const s = ((w as State<{ tab: string }>).s ??= { tab: "today" });
+        if (!tabs[s.tab]) s.tab = "today";
+        const bar = el.createDiv({ cls: "sbd-bar sbd-task-tabs" });
+        segment(w, bar, Object.fromEntries(Object.entries(tabs).map(([k, [name, test]]) => [k, `${name} ${open.filter(test).length}`])), s.tab, (v) => { s.tab = v; void w.redraw(); });
+        all = open.filter(tabs[s.tab][1]);
+        if (!all.length) {
+          el.createDiv({ cls: "sbd-muted sbd-tab-empty", text: s.tab === "all" ? t("No open tasks.", "Tidak ada tugas terbuka.") : t(`Nothing due ${tabs[s.tab][0].toLowerCase()}.`, `Tidak ada yang jatuh tempo ${tabs[s.tab][0].toLowerCase()}.`) });
+          return;
+        }
+      }
       if (!all.length) return empty(el, "circle-check", t("No open tasks.", "Tidak ada tugas terbuka."));
       const shown = all.slice(0, o.limit ?? 30);
       const groups = new Map<string, Item[]>();

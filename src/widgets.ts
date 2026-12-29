@@ -327,9 +327,11 @@ const defs: WidgetType[] = [
     type: "links", icon: "layout-grid", size: [4, 4],
     name: () => t("Shortcuts", "Pintasan"),
     desc: () => t("Buttons for files, Obsidian commands and websites", "Tombol untuk berkas, perintah Obsidian, dan situs web"),
-    fields: () => [{ key: "items", kind: "links", name: t("Shortcuts", "Pintasan") }],
+    fields: () => [{ key: "items", kind: "links", name: t("Shortcuts", "Pintasan") },
+      { key: "compact", kind: "toggle", name: t("Compact", "Ringkas"), desc: t("Small buttons in a row, like a toolbar.", "Tombol kecil dalam satu baris, seperti toolbar.") }],
     render(w, el) {
       const items: LinkItem[] = w.cfg.opts.items ?? [];
+      el.toggleClass("is-compact", !!w.cfg.opts.compact);
       if (!items.length) return empty(el, "layout-grid", t("Edit this widget to add shortcuts.", "Edit widget ini untuk menambah pintasan."));
       for (const l of items) {
         const cmd = (w.app as any).commands.commands[l.target];
