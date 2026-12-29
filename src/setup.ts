@@ -137,6 +137,8 @@ function superPages(app: App): Record<string, WidgetConfig[]> {
   const hq = "⁕HEADQUARTERS.md";
   const heading = (text: string) => W("markdown", "", "text", 12, 1, { text: `## ${text}` }, { plain: true, ...auto });
   // Quick Access of HEADQUARTERS, without the links whose notes are gone.
+  const areas = [["Health", "heart-pulse"], ["Wealth", "wallet"], ["Career", "briefcase"], ["Personal Development", "sprout"], ["Social", "users"], ["Leisure", "palette"], ["Environment", "house"]]
+    .filter(([n]) => has(`${SUPER.sparks}/Life Area - ${n}.md`)).map(([n, icon]) => ({ kind: "file", target: `${SUPER.sparks}/Life Area - ${n}.md`, label: n, icon }));
   const quick = [["02 Categories/Journal.md", "Journal", "notebook"], ["01 Sparks/Weekly Home Dashboard.md", "Weekly Home Dashboard", "calendar-range"], ["05 AIOS/✱ Index.md", "AIOS Index", "folder-tree"], ["01 Sparks/Recents.md", "Recents", "history"]]
     .filter(([f]) => has(f)).map(([target, label, icon]) => ({ kind: "file", target, label, icon }));
   const baseOr = (name: string, title: string, icon: string, w: number, color = "") => has(base(name)) ? [W("base", title, icon, w, 8, { file: base(name) }, color ? { color } : {})] : [];
@@ -152,6 +154,8 @@ function superPages(app: App): Record<string, WidgetConfig[]> {
       heading(t("Journal", "Jurnal")),
       W("logentry", t("Add log", "Tambah log"), "square-plus", 6, 4, {}, auto), logs("day", t("Today", "Hari ini"), 6),
       logs("week", t("This week", "Minggu ini"), 6), logs("month", t("This month", "Bulan ini"), 6),
+      // The seven life areas: ongoing responsibilities, each gathering the Subjects it looks after.
+      ...(areas.length ? [W("links", t("Life areas", "Area hidup"), "compass", 12, 2, { items: areas }, auto)] : []),
       heading(t("Knowledge", "Pengetahuan")),
       ...baseOr("Maps Of Contents", "Subjects", "map", 12, "green"),
       W("projects", t("Projects", "Proyek"), "target", 12, 7, {}, { color: "purple", ...auto }),

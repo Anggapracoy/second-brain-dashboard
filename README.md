@@ -106,3 +106,25 @@ npm run build   # cek tipe dan build
 ```
 
 Beberapa bagian memakai API internal Obsidian yang bisa berubah: bookmark, format catatan harian, daftar perintah, dan hasil pencarian.
+
+### Dashboard spaces
+
+Dashboards with a Sidebar widget show five destinations above the grid. Headquarters opens Home.brain for the vault overview. Today opens Today.brain for capture and execution. New setups start on Today when available. Change **Home dashboard** in settings to choose the ribbon and startup destination. Existing valid choices stay in place.
+
+Work, Knowledge and Personal are temporary views of the current dashboard. They keep its sidebar. Editing the layout takes you back to the underlying dashboard. No setup rerun, migration or additional dashboard files are needed.
+
+- **Work** shows open projects, meetings and original tasks, including those linked from daily notes. Waiting tasks stay in Waiting even when overdue.
+- **Knowledge** includes subjects and hubs, atomic notes, sources and inbox items. A blank filter includes all topics.
+- **Personal** shows matching life areas, projects and training or habit notes, alongside the full daily and journal history. A Super Obsidian subject alone does not imply a life area.
+
+In plugin settings, enter comma-separated words or phrases for each space, then reopen the dashboard. For example, adding the same project name to Work and Personal shows it in both. Filters match paths, types, categories, subject links, up, related and tags, ignoring case and punctuation. Children inherit matches through the existing parent graph. Empty Work or Personal filters select no projects. The filters are navigation aids, not access controls.
+
+### Life areas
+
+A life area is an ongoing responsibility, such as Health or Career. Each one is a note with `type: area` and `area-role: life-area`. Its `area-subjects` list names the Subjects it looks after, and `area-notes` can name notes directly when no Subject fits. Everything filed under those Subjects through `Subjects` or `up` belongs to the area. Older notes need no new property.
+
+- Put a `second-brain` block containing `area` in the note to list active projects, open tasks, logs and notes from those Subjects. Tasks keep their source and can be checked off in place.
+- One Subject may belong to several areas. Notes that fit no area stay unassigned.
+- `area-rating` names the weekly property the area is rated with, such as `rate-health`. The block shows the mean of the latest rated weeks, and the weekly wheel links each rating to its area note.
+- `area-order` sets the order in Personal. Personal always lists every life area, whatever its filter.
+- With Super Obsidian, Headquarters shows a Life areas row for notes named `Life Area - <Name>` in `01 Sparks`. Run **Rebuild the standard dashboards** to add it.

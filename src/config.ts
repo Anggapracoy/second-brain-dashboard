@@ -5,7 +5,13 @@ export interface Metric { key: string; label: string; min: number; max: number; 
 
 /** Settings that widgets and note creation share. */
 export type Schema = "default" | "super";
-export const config = { root: "", metrics: "", schema: "default" as Schema };
+export type Space = "work" | "knowledge" | "personal";
+export const defaults = {
+  work: "work, career, client, office, kerja, karier, klien",
+  personal: "personal, family, health, training, habits, fitness, pribadi, keluarga, kesehatan, latihan, kebiasaan",
+  knowledge: "",
+};
+export const config = { ...defaults, root: "", metrics: "", schema: "default" as Schema };
 
 /** Super Obsidian keeps notes flat in Sparks and files them with Category and Subjects. */
 export const SUPER = { sparks: "01 Sparks", categories: "02 Categories", subjects: "03 Subjects", templates: "04 x/Templates", dashboards: "04 x/Dashboards" };
