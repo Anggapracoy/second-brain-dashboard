@@ -143,3 +143,7 @@ Dashboards draw widgets as soft cards with a coloured top edge, and use their ow
 ### Banner
 
 The Greeting widget becomes a banner when it has a **Banner image**: the picture fills the card and the greeting and date sit on it in white, over a soft shade. **Banner title** adds small capitals above the greeting, and **Image focus** picks which part of the picture shows (0 the top, 100 the bottom). With Super Obsidian, Headquarters uses `04 x/Attachment/Banner Mono.jpg` with the title Headquarters when the vault has that image.
+
+### Write in a section
+
+The **Write in a section** widget shows one heading of the daily (or weekly, monthly, yearly) note and adds what you type to the end of it, one bullet per line, without opening the note. Press Add or Ctrl/Cmd+Enter. Only the new lines are written: blank lines, callouts and code blocks in the note stay as they were, and an empty last bullet is filled in. With Super Obsidian, Today has one for **Daily Note**.

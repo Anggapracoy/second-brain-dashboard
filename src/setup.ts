@@ -173,7 +173,9 @@ function superPages(app: App): Record<string, WidgetConfig[]> {
       W("section", "", "crosshair", 7, 7, { period: "day", heading: "Focus" }, auto), logs("day", "Log Page", 5),
       W("logentry", t("Add log", "Tambah log"), "square-plus", 7, 4, {}, auto),
       W("tasks", t("Due now", "Jatuh tempo"), "list-checks", 5, 6, { filter: "today", limit: 30 }, { color: "green", ...auto }),
-      W("pages", "", "notebook-pen", 7, 6, { period: "day", headings: "Morning Pages, Evening Pages, Pictures, Daily Note" }, auto), W("onthisday", t("On this day", "Pada hari ini"), "history", 5, 5, {}, auto),
+      // Write the Daily Note from here, as you add a log, without opening the note.
+      W("write", "", "pencil-line", 7, 7, { period: "day", heading: "Daily Note" }, auto), W("onthisday", t("On this day", "Pada hari ini"), "history", 5, 7, {}, auto),
+      W("pages", "", "notebook-pen", 12, 6, { period: "day", headings: "Morning Pages, Evening Pages, Pictures" }, auto),
     ],
     Tasks: [
       nav(), W("links", "", "plus", 12, 2, { items: [make("task", t("New task", "Tugas baru")), make("project", t("New project", "Proyek baru")), make("meeting", t("New meeting", "Rapat baru"))] }, { plain: true, ...auto }),
