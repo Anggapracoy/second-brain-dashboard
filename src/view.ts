@@ -488,7 +488,8 @@ export class DashboardView extends TextFileView {
 async function renderSpace(w: Widget, el: HTMLElement, space: Space) {
   const g = await graph(w.app);
   const groups = sections(space, config[space], g, moment().format("YYYY-MM-DD"),
-    n => w.app.metadataCache.getFileCache(n.file)?.frontmatter ?? {}, isSuper());
+    n => w.app.metadataCache.getFileCache(n.file)?.frontmatter ?? {}, isSuper(),
+    (name, from) => w.app.metadataCache.getFirstLinkpathDest(name, from)?.path);
   const intro = el.createDiv({ cls: "sbd-space-intro" });
   intro.createEl("h2", { text: { work: t("Work", "Kerja"), personal: t("Personal", "Pribadi"), knowledge: t("Knowledge", "Pengetahuan") }[space] });
   intro.createDiv({ cls: "sbd-muted", text: config[space] || (space === "knowledge" ? t("All topics", "Semua topik") : t("Set keywords in settings", "Atur kata kunci di pengaturan")) });
@@ -510,8 +511,10 @@ async function renderSpace(w: Widget, el: HTMLElement, space: Space) {
         if ("kind" in row) await taskRow(w, list, row);
         else {
           const line = list.createDiv({ cls: "sbd-row" });
-          w.fileLink(line, row.file, undefined, label(row.file));
-          if (row.status) line.createSpan({ cls: "sbd-muted", text: row.status });
+          // Life area notes share a prefix; the list shows the area's own name.
+          w.fileLink(line, row.file, undefined, group.detail ? label(row.file).replace(/^Life Area - /, "") : label(row.file));
+          const detail = group.detail?.get(row) ?? row.status;
+          if (detail) line.createSpan({ cls: "sbd-muted", text: detail });
         }
       }
       offset += 8;

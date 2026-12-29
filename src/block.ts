@@ -26,8 +26,8 @@ class Block extends MarkdownRenderChild {
 export function registerBlock(plugin: Plugin) {
   plugin.registerMarkdownCodeBlockProcessor(BLOCK, (source, el, ctx) => {
     const type = source.trim().toLowerCase();
-    if (!["tasks", "logs"].includes(type) || !WIDGETS[type]) {
-      empty(el, "circle-help", t("Write tasks or logs in this block.", "Tulis tasks atau logs di blok ini."));
+    if (!["tasks", "logs", "area"].includes(type) || !WIDGETS[type]) {
+      empty(el, "circle-help", t("Write tasks, logs or area in this block.", "Tulis tasks, logs, atau area di blok ini."));
       return;
     }
     ctx.addChild(new Block(plugin.app, el, type, ctx.sourcePath));

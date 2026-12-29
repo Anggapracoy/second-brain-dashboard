@@ -2,8 +2,9 @@ import { Graph, Item, Node, isDone, slug } from "./graph";
 import { Space, SUPER } from "./config";
 import { moment } from "./vault";
 import { t } from "./i18n";
+import { Resolve, isLifeArea, lifeArea, lifeAreas } from "./areas";
 
-export interface Section { title: string; icon: string; notes?: Node[]; tasks?: Item[] }
+export interface Section { title: string; icon: string; notes?: Node[]; tasks?: Item[]; detail?: Map<Node, string> }
 
 /** Match whole words and phrases, including wiki targets, aliases and folder names. */
 function matcher(csv: string) {
@@ -15,7 +16,7 @@ function matcher(csv: string) {
 }
 
 export function sections(space: Space, filter: string, g: Graph, today: string,
-  metadata: (n: Node) => Record<string, unknown>, superMode: boolean): Section[] {
+  metadata: (n: Node) => Record<string, unknown>, superMode: boolean, resolve?: Resolve): Section[] {
   const matches = matcher(filter);
   const selected = new Set<string>();
   const kinds = new Map<Node, string>();
@@ -55,7 +56,8 @@ export function sections(space: Space, filter: string, g: Graph, today: string,
     const sources = matcher("source, sources, clippings, videos");
     const inbox = matcher("inbox, kotak masuk");
     return [
-      group(t("Subjects & hubs", "Subjek & hub"), "network", n => n.type === "hub" || (superMode && n.type === "area")),
+      // A life area is a responsibility, not a topic.
+      group(t("Subjects & hubs", "Subjek & hub"), "network", n => n.type === "hub" || (superMode && n.type === "area" && !isLifeArea(metadata(n)))),
       group("Atomic", "brain", n => n.type !== "category" && atomic(kinds.get(n)!)),
       group(t("Sources", "Sumber"), "book", n => n.type === "source" || (n.type !== "category" && sources(kinds.get(n)!))),
       group(t("Inbox", "Kotak masuk"), "inbox", n => unfiled.has(n) || inbox([n.file.path, kinds.get(n), n.status].join(" "))),
@@ -66,8 +68,16 @@ export function sections(space: Space, filter: string, g: Graph, today: string,
   const isNote = (n: Node) => !["area", "hub", "category", "task", "project", "daily", "journal", "meeting"].includes(n.type);
   if (space === "personal") {
     const area = matcher("area, life areas");
+    // Life area notes all show, whatever the filter: one that is also Work stays a part of personal life.
+    const life = lifeAreas(g, metadata);
+    const areas: Section = life.length
+      ? { title: t("Life areas", "Area hidup"), icon: "compass", notes: life, detail: new Map(life.map(n => {
+        const a = lifeArea(g, metadata, n, resolve);
+        return [n, [t(`${a.projects.length} projects`, `${a.projects.length} proyek`), t(`${a.tasks.length} tasks`, `${a.tasks.length} tugas`), t(`${a.notes.length} notes`, `${a.notes.length} catatan`)].join(" · ")];
+      })) }
+      : group(t("Life areas", "Area hidup"), "compass", n => area(kinds.get(n)!) || (!superMode && n.type === "area"));
     return [
-      group(t("Life areas", "Area hidup"), "compass", n => area(kinds.get(n)!) || (!superMode && n.type === "area")),
+      areas,
       projects,
       // A subject can identify a practice even when the title only names a technique.
       group(t("Training, habits & personal notes", "Latihan, kebiasaan & catatan pribadi"), "activity", isNote),

@@ -1,5 +1,6 @@
 import { Keymap, Menu, Notice, TFile, getIcon, setIcon } from "obsidian";
 import { Field, Widget, WidgetType, button, embed, empty } from "./widgets";
+import { isLifeArea, lifeArea, recentRating } from "./areas";
 import { Graph, Item, Node, areaOf, childrenOf, graph, isDone, label, lastActivity, ofType, slug, subtree, within } from "./graph";
 import { Metric, SUPER, inRoot, isSuper, metrics, showMetric, templatesFolder } from "./config";
 import { CreateModal, KINDS, Kind, addLog, openPeriodNote, periodPath } from "./create";
@@ -422,6 +423,67 @@ export const workflow: WidgetType[] = [
     },
   },
   {
+    type: "area", icon: "compass", size: [12, 8], live: true, auto: true,
+    name: () => t("Life area", "Area hidup"),
+    desc: () => t("Projects, tasks, logs and notes under the Subjects a life area note names", "Proyek, tugas, log, dan catatan di bawah Subjects yang dipetakan catatan area hidup"),
+    fields: () => [],
+    async render(w, el) {
+      const g = await graph(w.app);
+      const meta = (n: Node) => w.app.metadataCache.getFileCache(n.file)?.frontmatter ?? {};
+      const node = g.nodes.get(w.sourcePath);
+      if (!node || !isLifeArea(meta(node))) return empty(el, "compass", t("This block shows a life area. Its note needs area-role: life-area and area-subjects.", "Blok ini menampilkan area hidup. Catatannya perlu area-role: life-area dan area-subjects."));
+      const a = lifeArea(g, meta, node, (name, from) => w.app.metadataCache.getFirstLinkpathDest(name, from)?.path);
+      const head = el.createDiv({ cls: "sbd-area-head" });
+      const chips = head.createDiv({ cls: "sbd-pills" });
+      for (const r of a.roots) w.fileLink(chips.createSpan({ cls: "sbd-pill" }), r.file, undefined, label(r.file));
+      if (!a.roots.length) chips.createSpan({ cls: "sbd-muted", text: t("No Subjects mapped yet.", "Belum ada Subject yang dipetakan.") });
+      const rating = recentRating(g, meta, node);
+      if (rating) head.createDiv({ cls: "sbd-muted", text: t(`Weekly rating ${Math.round(rating.mean * 10) / 10}/10, last ${rating.count} rated weeks`, `Rating mingguan ${Math.round(rating.mean * 10) / 10}/10, ${rating.count} minggu terakhir yang dinilai`) });
+      const section = (title: string, icon: string, count: number) => {
+        const h = el.createDiv({ cls: "sbd-day-head sbd-area-section" });
+        setIcon(h.createSpan(), icon);
+        h.createSpan({ text: `${title} (${count})` });
+        return el.createDiv({ cls: "sbd-area-list" });
+      };
+      const more = (box: HTMLElement, total: number, shown: number, next: () => Promise<void>) => {
+        if (total <= shown) return;
+        const b = box.createEl("button", { cls: "sbd-text-btn", text: t(`Show more (${total - shown})`, `Tampilkan lagi (${total - shown})`) });
+        w.scope.registerDomEvent(b, "click", () => { b.remove(); void next(); });
+      };
+      const projects = section(t("Active projects", "Proyek aktif"), "target", a.projects.length);
+      if (!a.projects.length) projects.createDiv({ cls: "sbd-muted", text: t("No active projects.", "Tidak ada proyek aktif.") });
+      for (const p of a.projects) {
+        const row = projects.createDiv({ cls: "sbd-row" });
+        w.fileLink(row, p.file, undefined, label(p.file));
+        const bits = [p.status, p.due ? moment(p.due).format("D MMM YYYY") : ""].filter(Boolean).join(" · ");
+        if (bits) row.createSpan({ cls: "sbd-muted", text: bits });
+      }
+      const tasks = section(t("Open tasks", "Tugas terbuka"), "list-checks", a.tasks.length);
+      if (!a.tasks.length) tasks.createDiv({ cls: "sbd-muted", text: t("No open tasks.", "Tidak ada tugas terbuka.") });
+      let nt = 0;
+      const taskBatch = async () => { for (const i of a.tasks.slice(nt, nt + 10)) await taskRow(w, tasks, i); nt += 10; more(tasks, a.tasks.length, nt, taskBatch); };
+      await taskBatch();
+      const logs = section(t("Recent logs", "Log terbaru"), "scroll-text", a.logs.length);
+      if (!a.logs.length) logs.createDiv({ cls: "sbd-muted", text: t("No logs yet.", "Belum ada log.") });
+      let nl = 0;
+      const logBatch = async () => { for (const l of a.logs.slice(nl, nl + 6)) await logRow(w, logs, g, l, true); nl += 6; more(logs, a.logs.length, nl, logBatch); };
+      await logBatch();
+      const notes = section(t("Notes", "Catatan"), "notebook", a.notes.length);
+      if (!a.notes.length) notes.createDiv({ cls: "sbd-muted", text: t("No notes yet.", "Belum ada catatan.") });
+      let nn = 0;
+      const noteBatch = async () => {
+        for (const n of a.notes.slice(nn, nn + 10)) {
+          const row = notes.createDiv({ cls: "sbd-row" });
+          w.fileLink(row, n.file, undefined, label(n.file));
+          row.createSpan({ cls: "sbd-muted", text: moment(n.file.stat.mtime).format("D MMM YYYY") });
+        }
+        nn += 10;
+        more(notes, a.notes.length, nn, noteBatch);
+      };
+      await noteBatch();
+    },
+  },
+  {
     type: "logs", icon: "scroll-text", size: [6, 7], live: true, auto: true,
     name: () => t("Logs", "Log"),
     desc: () => t("Log lines from daily notes, colored by area", "Baris log dari catatan harian, diwarnai menurut area"),
@@ -747,11 +809,19 @@ export const workflow: WidgetType[] = [
       }
       const value = (f: TFile | null, a: string) => (f ? num(w.app.metadataCache.getFileCache(f)?.frontmatter?.[key(a)]) : null);
       const list = el.createDiv({ cls: "sbd-wheel" });
+      // A rating opens the life area note that it belongs to, when there is one.
+      const notes = new Map<string, TFile>();
+      for (const f of w.app.vault.getMarkdownFiles()) {
+        const fm = w.app.metadataCache.getFileCache(f)?.frontmatter;
+        if (fm && isLifeArea(fm) && fm["area-rating"]) notes.set(String(fm["area-rating"]).trim(), f);
+      }
       for (const a of areas) {
         const vals = weeks.map((x) => value(x.file, a)).filter((v): v is number => v !== null);
         const mean = vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : null;
         const row = list.createDiv({ cls: "sbd-wheel-row" });
-        row.createDiv({ cls: "sbd-wheel-name", text: a });
+        const name = row.createDiv({ cls: "sbd-wheel-name" });
+        const note = notes.get(key(a));
+        if (note) w.fileLink(name, note, undefined, a); else name.setText(a);
         const fill = row.createDiv({ cls: "sbd-wheel-track" }).createDiv({ cls: "sbd-wheel-fill" });
         fill.style.width = `${((mean ?? 0) / 10) * 100}%`;
         if (mean !== null) fill.style.backgroundColor = `color-mix(in srgb, var(--color-${mean >= 7 ? "green" : mean >= 4 ? "yellow" : "red"}) 70%, var(--background-secondary))`;

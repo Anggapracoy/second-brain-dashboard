@@ -348,3 +348,10 @@
 .sbd-w-space h3 span:first-child { color: var(--text-accent); }
 .sbd-w-space h3 span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
 @container (max-width: 840px) { .sbd-w-space { grid-template-columns: minmax(0, 1fr); } }
+
+/* Life area block: the Subjects it maps, then projects, tasks, logs and notes. */
+.sbd-w-area .sbd-area-head { display: flex; flex-direction: column; gap: var(--size-4-2); margin-bottom: var(--size-4-2); }
+.sbd-w-area .sbd-area-section { display: flex; align-items: center; gap: var(--size-4-2); margin-top: var(--size-4-4); }
+.sbd-w-area .sbd-area-section svg { width: var(--icon-s); height: var(--icon-s); }
+.sbd-w-area .sbd-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--size-4-2); padding: var(--size-4-1) 0; }
+.sbd-w-area .sbd-pill a, .sbd-wheel-name a { color: inherit; }
