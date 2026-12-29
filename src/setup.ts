@@ -145,15 +145,14 @@ function superPages(app: App): Record<string, WidgetConfig[]> {
     // HEADQUARTERS as one overview: journal, knowledge and system. Parts of the old note are read live from it.
     Home: [
       nav(), W("header", "", "sun", 12, 2, {}, { plain: true }),
-      // Make something first, then find it: new notes, Subjects and life areas sit at the top, like a Notion home.
-      W("links", t("New", "Buat baru"), "plus", 12, 2, { items: [make("task", t("Task", "Tugas")), make("project", "Projects"), make("meeting", t("Meeting", "Rapat")), make("note", "Atomic"), make("source", "Source"),
-        { kind: "command", target: "second-brain-dashboard:new-from-template", label: t("From template…", "Dari template…"), icon: "file-plus" }] }, auto),
-      ...(tpls.length ? [W("links", t("New from template", "Baru dari template"), "file-plus", 12, 2, { items: tpls }, auto)] : []),
+      // Make something first, then find it: one compact row of new-note buttons, then Subjects and life areas, like a Notion home.
+      W("links", t("New", "Buat baru"), "plus", 12, 2, { compact: true, items: [make("task", t("Task", "Tugas")), make("project", "Projects"), make("meeting", t("Meeting", "Rapat")), make("note", "Atomic"), make("source", "Source"),
+        // A template whose name a button above already gives (Meeting) is left out, so each kind shows once.
+        ...tpls.filter((x) => !["task", "projects", "project", "meeting", "atomic", "source"].includes(x.label.toLowerCase())), { kind: "command", target: "second-brain-dashboard:new-from-template", label: t("Other template…", "Template lain…"), icon: "file-plus" }] }, auto),
       ...baseOr("Maps Of Contents", "Subjects", "map", 12, "green"),
       // The seven life areas: ongoing responsibilities, each gathering the Subjects it looks after.
-      ...(areas.length ? [W("links", t("Life areas", "Area hidup"), "compass", 12, 2, { items: areas }, auto)] : []),
-      W("tasks", t("Due today or overdue", "Jatuh tempo hari ini atau lewat"), "list-checks", 6, 6, { filter: "today", limit: 20 }, { color: "green", ...auto }),
-      W("tasks", t("Next tasks", "Tugas berikutnya"), "list-todo", 6, 6, { filter: "all", group: "due", limit: 15 }, auto),
+      ...(areas.length ? [W("links", t("Life areas", "Area hidup"), "compass", 12, 2, { compact: true, items: areas }, auto)] : []),
+      W("tasks", t("Tasks", "Tugas"), "list-checks", 12, 6, { filter: "tabs", limit: 30 }, { color: "green", ...auto }),
       heading(t("Journal", "Jurnal")),
       W("logentry", t("Add log", "Tambah log"), "square-plus", 6, 4, {}, auto), logs("day", t("Today", "Hari ini"), 6),
       logs("week", t("This week", "Minggu ini"), 6), logs("month", t("This month", "Bulan ini"), 6),

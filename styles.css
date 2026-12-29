@@ -425,3 +425,15 @@ body:not(.sbd-theme-font) .sbd-view .sbd-body .markdown-rendered { font-family: 
 .sbd-wheel-name.is-tinted { display: flex; align-items: center; gap: 8px; }
 .sbd-wheel-name.is-tinted::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sbd-tone); }
 .sbd-area-warn { margin-bottom: 10px; padding: 8px 12px; border-radius: 10px; font-size: var(--font-ui-small); background: color-mix(in srgb, var(--color-orange) 14%, transparent); }
+
+/* Compact shortcuts: one wrapping row of small buttons, like a toolbar. */
+.sbd-w-links.is-compact { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; grid-template-columns: none; }
+.sbd-view .sbd-w-links.is-compact .sbd-link {
+  flex: none; width: auto; min-height: 0; height: 30px; padding: 0 12px; gap: 6px; border-radius: 999px;
+  flex-direction: row; justify-content: flex-start; font-size: var(--font-ui-small); white-space: nowrap;
+}
+.sbd-view .sbd-w-links.is-compact .sbd-link-icon { --icon-size: 15px; }
+
+/* Task tabs sit above the list. */
+.sbd-task-tabs { margin-bottom: 8px; }
+.sbd-tab-empty { padding: 12px 0; }

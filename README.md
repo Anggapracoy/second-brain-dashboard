@@ -134,3 +134,8 @@ A life area is an ongoing responsibility, such as Health or Career. Each one is 
 ### Look
 
 Dashboards draw widgets as soft cards with a coloured top edge, and use their own clean sans-serif, the system font of each device, whatever the theme. Turn on **Use the theme's font** in settings to follow your theme's font instead. Colours come from Obsidian's own palette, so light and dark mode both work.
+
+### Shortcuts and task tabs
+
+- A Shortcuts widget can be **Compact**: one row of small buttons, like a toolbar. With Super Obsidian, Headquarters opens with a compact New row (note types and templates), then Subjects, life areas and tasks.
+- A Tasks widget can show **Tabs**: Today (with overdue), Tomorrow, This week and All, each with its count. The tab you pick stays while the dashboard refreshes.
