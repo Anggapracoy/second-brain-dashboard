@@ -135,6 +135,7 @@ function superPages(app: App): Record<string, WidgetConfig[]> {
   const tpls = [["Clipping", "scissors"], ["Book", "book"], ["Movie", "clapperboard"], ["Recipe", "chef-hat"], ["People", "user"], ["Meeting", "users"], ["BJJ Technique Log", "hand-fist"], ["Quote", "quote"]]
     .filter(([n]) => has(`${SUPER.templates}/${n} Template.md`)).map(([n, icon]) => ({ kind: "template", target: `${SUPER.templates}/${n} Template.md`, label: n, icon }));
   const hq = "⁕HEADQUARTERS.md";
+  const BANNER = "04 x/Attachment/Banner Mono.jpg";
   const heading = (text: string) => W("markdown", "", "text", 12, 1, { text: `## ${text}` }, { plain: true, ...auto });
   // Shortcuts to the life area notes that exist.
   const areas = [["Health", "heart-pulse"], ["Wealth", "wallet"], ["Career", "briefcase"], ["Personal Development", "sprout"], ["Social", "users"], ["Leisure", "palette"], ["Environment", "house"]]
@@ -144,7 +145,8 @@ function superPages(app: App): Record<string, WidgetConfig[]> {
   return {
     // HEADQUARTERS as one overview: journal, knowledge and system. Parts of the old note are read live from it.
     Home: [
-      nav(), W("header", "", "sun", 12, 2, {}, { plain: true }),
+      // A calm photo banner when the vault has one; the greeting sits inside it.
+      nav(), has(BANNER) ? W("header", "", "sun", 12, 5, { image: BANNER, label: "Headquarters" }, { plain: true }) : W("header", "", "sun", 12, 2, {}, { plain: true }),
       // Make something first, then find it: one compact row of new-note buttons, then Subjects and life areas, like a Notion home.
       W("links", t("New", "Buat baru"), "plus", 12, 2, { compact: true, items: [make("task", t("Task", "Tugas")), make("project", "Projects"), make("meeting", t("Meeting", "Rapat")), make("note", "Atomic"), make("source", "Source"),
         // A template whose name a button above already gives (Meeting) is left out, so each kind shows once.

@@ -80,7 +80,13 @@
 .sbd-greet { position: relative; min-width: 0; }
 .sbd-greet-title { font-size: var(--h1-size); font-weight: var(--h1-weight); line-height: 1.2; }
 .sbd-greet-sub { color: var(--text-muted); margin-top: var(--size-2-2); }
-.has-image .sbd-greet { align-self: flex-end; margin: var(--size-4-3); padding: var(--size-4-2) var(--size-4-3); border-radius: var(--radius-m); background: var(--background-primary); }
+/* A banner: the image fills the card, a soft shade at the foot keeps the white text readable. */
+.sbd-w-header.has-image { border-radius: 18px; color: #fff; }
+.sbd-w-header.has-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, .55) 100%); }
+.has-image .sbd-greet { z-index: 1; align-self: flex-end; margin: 0; padding: clamp(14px, 3cqi, 26px) clamp(16px, 3.5cqi, 30px); }
+.has-image .sbd-greet-sub { color: rgba(255, 255, 255, .82); }
+.has-image .sbd-greet-title { font-size: clamp(22px, 4cqi, 34px); letter-spacing: -.01em; }
+.sbd-greet-label { margin-bottom: 6px; font-size: clamp(11px, 1.6cqi, 14px); font-weight: 600; letter-spacing: .28em; text-transform: uppercase; opacity: .9; overflow-wrap: anywhere; }
 .is-editing .sbd-w-header .sbd-greet { margin-left: 36px; }
 
 /* Lists */
@@ -395,6 +401,7 @@ body:not(.sbd-theme-font) .sbd-view .sbd-body .markdown-rendered { font-family: 
 }
 .sbd-view .sbd-title { font-weight: 700; letter-spacing: -.01em; }
 .sbd-view .sbd-body { padding: 8px 16px 16px; }
+.sbd-view .is-plain > .sbd-body { padding: 0; }
 .sbd-view .sbd-chip, .sbd-view .sbd-text-btn { border-radius: 999px; }
 
 /* Shortcuts: soft tiles, and a life area's own colour. */

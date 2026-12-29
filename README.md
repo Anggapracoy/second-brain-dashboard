@@ -139,3 +139,7 @@ Dashboards draw widgets as soft cards with a coloured top edge, and use their ow
 
 - A Shortcuts widget can be **Compact**: one row of small buttons, like a toolbar. With Super Obsidian, Headquarters opens with a compact New row (note types and templates), then Subjects, life areas and tasks.
 - A Tasks widget can show **Tabs**: Today (with overdue), Tomorrow, This week and All, each with its count. The tab you pick stays while the dashboard refreshes.
+
+### Banner
+
+The Greeting widget becomes a banner when it has a **Banner image**: the picture fills the card and the greeting and date sit on it in white, over a soft shade. **Banner title** adds small capitals above the greeting, and **Image focus** picks which part of the picture shows (0 the top, 100 the bottom). With Super Obsidian, Headquarters uses `04 x/Attachment/Banner Mono.jpg` with the title Headquarters when the vault has that image.
