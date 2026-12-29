@@ -185,15 +185,19 @@ const defs: WidgetType[] = [
       { key: "name", kind: "text", name: t("Your name", "Nama Anda") },
       { key: "text", kind: "text", name: t("Subtitle", "Subjudul"), placeholder: t("Today's date", "Tanggal hari ini") },
       { key: "image", kind: "file", name: t("Banner image", "Gambar banner"), exts: ["png", "jpg", "jpeg", "webp", "gif", "avif", "svg"] },
+      { key: "label", kind: "text", name: t("Banner title", "Judul banner"), placeholder: "HEADQUARTERS", desc: t("Small capitals above the greeting.", "Huruf kapital kecil di atas sapaan.") },
+      { key: "focus", kind: "number", name: t("Image focus (%)", "Fokus gambar (%)"), default: 60, desc: t("Which part of the image shows: 0 is the top, 100 the bottom.", "Bagian gambar yang tampil: 0 bagian atas, 100 bagian bawah.") },
     ],
     render(w, el) {
-      const { name, text, image } = w.cfg.opts;
+      const { name, text, image, label, focus } = w.cfg.opts;
       const img = image ? w.app.vault.getFileByPath(image) : null;
       if (img) {
         el.addClass("has-image");
-        el.createEl("img", { attr: { src: w.app.vault.getResourcePath(img), alt: "" } });
+        const pic = el.createEl("img", { attr: { src: w.app.vault.getResourcePath(img), alt: "" } });
+        pic.style.objectPosition = `center ${Math.min(100, Math.max(0, Number(focus ?? 60)))}%`;
       }
       const box = el.createDiv({ cls: "sbd-greet" });
+      if (label) box.createDiv({ cls: "sbd-greet-label", text: String(label) });
       const h = box.createDiv({ cls: "sbd-greet-title" });
       const sub = box.createDiv({ cls: "sbd-greet-sub" });
       const tick = () => {

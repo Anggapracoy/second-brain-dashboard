@@ -1,6 +1,6 @@
 {
   "name": "second-brain-dashboard",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "description": "Editable second brain dashboards for Obsidian",
   "scripts": {
     "dev": "node esbuild.config.mjs --watch",
