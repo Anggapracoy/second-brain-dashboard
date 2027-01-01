@@ -275,10 +275,42 @@ export function noteTemplates(app: App): TFile[] {
 /** The dashboard's type for a Category, as the notes of the vault were given it. */
 const TYPE_OF: Record<string, string> = { projects: "project", source: "source", clippings: "source", tasks: "task", meetings: "meeting", people: "person", journal: "journal", reference: "source", references: "source" };
 
+const names = (value: unknown): string[] => [value].flat().filter(Boolean).map((v) =>
+  String(v).replace(/^\[\[|\]\]$/g, "").split("|")[0].split("/").pop()!.replace(/\.md$/i, ""));
+
+/** Match old template fields to the vault's existing Category and Subject pages. */
+export function templateClassification(fm: Record<string, unknown>, template: string, categories: string[], subjects: string[]) {
+  const find = (values: string[], name: string) => values.find((v) => v.toLowerCase() === name.toLowerCase());
+  const legacy = names(fm.categories ?? fm.category);
+  const category = names(fm.Category).map((n) => find(categories, n)).find(Boolean)
+    ?? legacy.map((n) => find(categories, n)).find(Boolean) ?? "";
+  const matched = [...names(fm.Subjects), ...legacy].map((n) => find(subjects, n)).filter((n): n is string => !!n);
+  if (!matched.length) {
+    const stem = template.replace(/ Template$/, "").toLowerCase();
+    const inferred = subjects.find((s) => {
+      const name = s.toLowerCase();
+      return name === stem || name === stem + "s" || name === stem + "es";
+    });
+    if (inferred) matched.push(inferred);
+  }
+  return { category, subjects: [...new Set(matched)] };
+}
+
+const taxonomyFiles = (app: App, folder: string) => app.vault.getMarkdownFiles()
+  .filter((f) => f.parent?.path === folder && !/\bMOC$/i.test(f.basename))
+  .sort((a, b) => a.basename.localeCompare(b.basename));
+
 /** A note from a template: through Templater when the template has its code, else with {{title}} and {{date}} filled in. */
-export async function createFromTemplate(app: App, tpl: TFile, name: string): Promise<TFile> {
+export async function createFromTemplate(app: App, tpl: TFile, name: string, classification?: { category: string; subjects: string[] }): Promise<TFile> {
   const title = safeName(name);
   if (!title) throw new Error(t("Enter a name first.", "Isi namanya dulu."));
+  const categories = isSuper() ? taxonomyFiles(app, SUPER.categories) : [];
+  const subjects = isSuper() ? taxonomyFiles(app, SUPER.subjects) : [];
+  const chosen = classification ?? templateClassification(app.metadataCache.getFileCache(tpl)?.frontmatter ?? {}, tpl.basename, categories.map((f) => f.basename), subjects.map((f) => f.basename));
+  const categoryFile = categories.find((f) => f.basename === chosen.category);
+  const subjectFiles = chosen.subjects.map((name) => subjects.find((f) => f.basename === name));
+  if (isSuper() && !categoryFile) throw new Error(t("Choose an existing Category before creating this note.", "Pilih Category yang sudah ada sebelum membuat catatan."));
+  if (isSuper() && subjectFiles.some((f) => !f)) throw new Error(t("Choose existing Subjects from the vault.", "Pilih Subjects yang sudah ada di vault."));
   const folder = isSuper() ? SUPER.sparks : inRoot("Notes");
   await ensureFolder(app, folder);
   const path = freePath(app, folder, title, "md");
@@ -291,11 +323,14 @@ export async function createFromTemplate(app: App, tpl: TFile, name: string): Pr
     file = await app.vault.create(path, text);
   }
   const made = file;
-  // Every note has a type, so it shows on the dashboard where it belongs.
+  // Normalize only the new note. The template and existing vault notes stay intact.
   await app.fileManager.processFrontMatter(made, (fm) => {
-    if (!isSuper() || fm.type !== undefined && fm.type !== null && !(Array.isArray(fm.type) && !fm.type.length)) return;
-    const cats = [fm.Category, fm.categories, fm.category].flat().filter(Boolean).map((c) => String(c).replace(/^\[\[|\]\]$/g, "").split("|")[0].split("/").pop()!.toLowerCase());
-    fm.type = cats.map((c) => TYPE_OF[c]).find(Boolean) ?? "note";
+    if (!isSuper()) return;
+    fm.Category = linkTo(app, categoryFile!, made.path);
+    fm.Subjects = subjectFiles.filter((f): f is TFile => !!f).map((f) => linkTo(app, f, made.path));
+    delete fm.categories;
+    delete fm.category;
+    if (typeof fm.type !== "string" || !fm.type.trim()) fm.type = TYPE_OF[categoryFile!.basename.toLowerCase()] ?? "note";
     if (fm.created === undefined) fm.created = moment().format("YYYY-MM-DD");
   });
   return made;
@@ -304,6 +339,8 @@ export async function createFromTemplate(app: App, tpl: TFile, name: string): Pr
 export class TemplateModal extends Modal {
   private name = "";
   private static last = "";
+  private category = "";
+  private subjects = "";
   constructor(app: App, private template = "", private done?: (f: TFile) => void) { super(app); }
 
   onOpen() {
@@ -313,15 +350,42 @@ export class TemplateModal extends Modal {
     if (!list.length) { el.createEl("p", { text: t(`No templates in ${templatesFolder()}.`, `Belum ada template di ${templatesFolder()}.`) }); return; }
     const pick = list.find((f) => f.path === this.template || f.basename === this.template) ?? list.find((f) => f.path === TemplateModal.last) ?? list[0];
     this.template = pick.path;
+    let refresh = () => {};
     new Setting(el).setName(t("Template", "Template")).addDropdown((c) => {
       for (const f of list) c.addOption(f.path, f.basename.replace(/ Template$/, ""));
-      c.setValue(this.template).onChange((v) => (this.template = v));
+      c.setValue(this.template).onChange((v) => { this.template = v; refresh(); });
     });
     new Setting(el).setName(t("Name", "Nama")).addText((c) => {
       c.setPlaceholder(t("Name of the note", "Nama catatan")).onChange((v) => (this.name = v));
       c.inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); void this.submit(); } });
       window.setTimeout(() => c.inputEl.focus(), 0);
     });
+    if (isSuper()) {
+      const categories = taxonomyFiles(this.app, SUPER.categories).map((f) => f.basename);
+      const subjects = taxonomyFiles(this.app, SUPER.subjects).map((f) => f.basename);
+      let categoryControl: { setValue(value: string): unknown };
+      let subjectsControl: { setValue(value: string): unknown };
+      new Setting(el).setName("Category").setDesc(t("What kind of note is this?", "Apa jenis catatan ini?")).addDropdown((c) => {
+        c.addOption("", t("Choose a Category", "Pilih Category"));
+        for (const name of categories) c.addOption(name, name);
+        categoryControl = c;
+        c.onChange((v) => (this.category = v));
+      });
+      new Setting(el).setName("Subjects").setDesc(t("Existing Subject pages, separated by commas. Optional.", "Halaman Subject yang sudah ada, dipisah koma. Opsional.")).addText((c) => {
+        c.setPlaceholder("WORK, MEETINGS");
+        subjectsControl = c;
+        c.onChange((v) => (this.subjects = v));
+      });
+      refresh = () => {
+        const tpl = this.app.vault.getFileByPath(this.template);
+        const found = templateClassification(tpl ? this.app.metadataCache.getFileCache(tpl)?.frontmatter ?? {} : {}, tpl?.basename ?? "", categories, subjects);
+        this.category = found.category;
+        this.subjects = found.subjects.join(", ");
+        categoryControl.setValue(this.category);
+        subjectsControl.setValue(this.subjects);
+      };
+      refresh();
+    }
     new Setting(el).addButton((b) => b.setButtonText(t("Create", "Buat")).setCta().onClick(() => void this.submit()));
   }
 
@@ -329,7 +393,10 @@ export class TemplateModal extends Modal {
     const tpl = this.app.vault.getFileByPath(this.template);
     if (!tpl) return void new Notice(t("That template is gone.", "Template itu sudah tidak ada."));
     try {
-      const f = await createFromTemplate(this.app, tpl, this.name);
+      const available = taxonomyFiles(this.app, SUPER.subjects).map((f) => f.basename);
+      const selected = this.subjects.split(",").map((s) => s.trim()).filter(Boolean);
+      const subjects = selected.map((s) => available.find((n) => n.toLowerCase() === s.toLowerCase()) ?? s);
+      const f = await createFromTemplate(this.app, tpl, this.name, isSuper() ? { category: this.category, subjects } : undefined);
       TemplateModal.last = tpl.path;
       this.close();
       if (this.done) this.done(f);
