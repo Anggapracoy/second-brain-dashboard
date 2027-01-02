@@ -122,12 +122,26 @@ export async function capture(app: App, mode: CaptureMode, text: string, target:
 }
 
 export type Period = "day" | "week" | "month" | "quarter" | "year";
-/** Use Journals' public API: its path and week boundaries need not match Daily notes. */
+/** Journals 2 exposes note resolution on its journal instances; Journals 3 has a public API. */
+function journalsV2(plugin: any, period: Period, date: ReturnType<typeof moment>) {
+  if (!String(plugin.manifest?.version ?? "").startsWith("2.") || !Array.isArray(plugin.journals))
+    throw new Error("Journals integration is unavailable. Update Journals or check its installation.");
+  const all = plugin.journals.filter((j: any) => j.type === period);
+  const notes = all.map((j: any) => ({ journal: j, metadata: j.get?.(date.format("YYYY-MM-DD")) }))
+    .filter((x: any) => x.metadata && x.journal.getNotePath);
+  return { all, notes };
+}
+
 export async function journalPeriod(app: App, period: Period, date: ReturnType<typeof moment>): Promise<{ matched: boolean; file: TFile | null }> {
   const plugin = (app as any).plugins?.plugins?.journals;
   if (!plugin) return { matched: false, file: null };
   const api = plugin.api;
-  if (!api?.listJournals || !api?.notesFor) throw new Error("Journals API is unavailable. Update Journals to version 3 to connect journal notes to DIVERDECK.");
+  if (!api?.listJournals || !api?.notesFor) {
+    const { all, notes } = journalsV2(plugin, period, date);
+    const files = notes.map(({ journal, metadata }: any) => app.vault.getFileByPath(journal.getNotePath(metadata))).filter(Boolean);
+    if (files.length > 1) throw new Error(`Several ${period} journals have notes for this date. Select one in Journals.`);
+    return { matched: all.length > 0, file: files[0] ?? null };
+  }
   const selector = { writeType: period };
   if (!(await api.listJournals(selector)).length) return { matched: false, file: null };
   const notes = await api.notesFor(selector, date.format("YYYY-MM-DD"));
@@ -147,7 +161,18 @@ export async function createJournalPeriod(app: App, period: Period, date: Return
   const plugin = (app as any).plugins?.plugins?.journals;
   if (!plugin) return null;
   const api = plugin.api;
-  if (!api?.listJournals || !api?.ensureNote) throw new Error("Journals API is unavailable. Update Journals to version 3 to create a connected journal note.");
+  if (!api?.listJournals || !api?.ensureNote) {
+    const { all, notes } = journalsV2(plugin, period, date);
+    if (!all.length) return null;
+    if (notes.length !== 1 || !notes[0].journal.open) throw new Error(`Cannot choose a ${period} journal for this date. Open it from Journals.`);
+    const { journal, metadata } = notes[0];
+    const path = journal.getNotePath(metadata);
+    // Journals 2's own open() creates from its template and writes its journal claim.
+    await journal.open(metadata);
+    const file = app.vault.getFileByPath(path);
+    if (!file) throw new Error("Journals did not return a connected note.");
+    return file;
+  }
   const selector = { writeType: period };
   if (!(await api.listJournals(selector)).length) return null;
   const result = await api.ensureNote(selector, date.format("YYYY-MM-DD"));
