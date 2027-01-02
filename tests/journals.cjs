@@ -53,6 +53,20 @@ async function run() {
   const absent = { ...app, plugins: { plugins: {} } };
   assert.equal(await periodFile(absent, "day", date), daily, "core Daily notes still works without Journals");
   assert.equal(await periodFile(absent, "week", date), null, "existing fallback format remains unchanged");
+
+  // The vault currently uses Journals 2.1.10. Resolve its own path and let it create the note.
+  files.delete(weekly.path);
+  const legacy = {
+    name: "Weekly Node", type: "week",
+    get: (iso) => ({ journal: "Weekly Node", date: iso }),
+    getNotePath: () => weekly.path,
+    open: async () => { calls.push(["v2-create", "week"]); files.set(weekly.path, weekly); },
+  };
+  const v2 = { ...app, plugins: { plugins: { journals: { manifest: { version: "2.1.10" }, journals: [legacy] } } } };
+  assert.equal(await periodFile(v2, "week", date), null);
+  assert.equal(await openPeriodNote(v2, "week", date), weekly);
+  assert.ok(calls.some((x) => x[0] === "v2-create"));
+  assert.equal(await periodFile(v2, "week", date), weekly);
   console.log("journals: connected notes, creation and fallback passed");
 }
 run().catch((e) => { console.error(e); process.exitCode = 1; });
