@@ -3,8 +3,8 @@ import { Field, Widget, WidgetType, button, embed, empty } from "./widgets";
 import { areaColor, isLifeArea, lifeArea, recentRating } from "./areas";
 import { Graph, Item, Node, areaOf, childrenOf, graph, isDone, label, lastActivity, ofType, slug, subtree, within } from "./graph";
 import { Metric, SUPER, inRoot, isSuper, metrics, showMetric, templatesFolder } from "./config";
-import { CreateModal, KINDS, Kind, addLog, openPeriodNote, periodPath } from "./create";
-import { DayEntry, PERIOD_FORMAT, Period, appendToSection, completeTask, dailyRollup, inFolder, moment, splitPaths } from "./vault";
+import { CreateModal, KINDS, Kind, addLog, openPeriodNote } from "./create";
+import { DayEntry, PERIOD_FORMAT, Period, appendToSection, completeTask, dailyRollup, inFolder, moment, periodFile, splitPaths } from "./vault";
 import { InputSuggest } from "./suggest";
 import { relative, t } from "./i18n";
 
@@ -233,7 +233,7 @@ export const workflow: WidgetType[] = [
       if (up) pill(titleOf(date, up), (e) => w.host.go(sibling(w, PAGES[up]), e, date.clone()));
       pill(`${shortOf(start.clone().add(1, p), p)} ›`, step(1), t("Next", "Berikutnya"));
       if (!moment().isBetween(start, end, undefined, "[]")) pill(t("Now", "Sekarang"), () => w.host.setDate(moment()));
-      const exists = !!w.app.vault.getFileByPath(periodPath(w.app, p, start));
+      const exists = !!(await periodFile(w.app, p, start));
       pill(exists ? t("Open note", "Buka catatan") : t("Create note", "Buat catatan"), async (e) => {
         try { await w.app.workspace.getLeaf(Keymap.isModEvent(e) || "tab").openFile(await openPeriodNote(w.app, p, start)); }
         catch (err) { new Notice((err as Error).message); }
@@ -277,7 +277,7 @@ export const workflow: WidgetType[] = [
     fields: () => [periodField("day"), { key: "heading", kind: "text", name: "Heading", default: t("Focus", "Fokus"), desc: t("Leave empty for the whole note.", "Kosongkan untuk seluruh catatan.") }],
     async render(w, el) {
       const p = periodOf(w, "day");
-      const f = w.app.vault.getFileByPath(periodPath(w.app, p, w.host.date));
+      const f = await periodFile(w.app, p, w.host.date);
       const heading = String(w.cfg.opts.heading ?? "").trim();
       const open = async (e: MouseEvent) => {
         const note = await openPeriodNote(w.app, p, w.host.date);
@@ -304,7 +304,7 @@ export const workflow: WidgetType[] = [
     fields: () => [periodField("day"), { key: "headings", kind: "text", name: "Headings", default: "Morning Pages, Evening Pages, Pictures", desc: t("Separated by commas.", "Pisahkan dengan koma.") }],
     async render(w, el) {
       const p = periodOf(w, "day");
-      const f = w.app.vault.getFileByPath(periodPath(w.app, p, w.host.date));
+      const f = await periodFile(w.app, p, w.host.date);
       const list = String(w.cfg.opts.headings ?? "").split(",").map((h) => h.trim()).filter(Boolean);
       const heads = f ? w.app.metadataCache.getFileCache(f)?.headings ?? [] : [];
       const text = f ? await w.app.vault.cachedRead(f) : "";
@@ -430,7 +430,7 @@ export const workflow: WidgetType[] = [
     async render(w, el) {
       const p = periodOf(w, "day");
       const heading = String(w.cfg.opts.heading ?? "").trim() || "Daily Note";
-      const f = w.app.vault.getFileByPath(periodPath(w.app, p, w.host.date));
+      const f = await periodFile(w.app, p, w.host.date);
       // What you are typing survives the redraw a change to the note brings.
       const s = ((w as State<{ draft: string }>).s ??= { draft: "" });
       const has = f && w.app.metadataCache.getFileCache(f)?.headings?.some((h) => h.heading === heading);
@@ -870,7 +870,7 @@ export const workflow: WidgetType[] = [
       const weeks: { date: Day; file: TFile | null }[] = [];
       for (const d = start.clone().startOf("week"); !d.isAfter(end); d.add(1, "week")) {
         if (p !== "week" && d.isBefore(start)) continue;
-        weeks.push({ date: d.clone(), file: w.app.vault.getFileByPath(periodPath(w.app, "week", d)) });
+        weeks.push({ date: d.clone(), file: await periodFile(w.app, "week", d) });
       }
       const value = (f: TFile | null, a: string) => (f ? num(w.app.metadataCache.getFileCache(f)?.frontmatter?.[key(a)]) : null);
       const list = el.createDiv({ cls: "sbd-wheel" });
@@ -1001,7 +1001,8 @@ export const workflow: WidgetType[] = [
         const x = d.clone().year(y);
         if (x.date() === d.date()) past.push(...(await dailyRollup(w.app, x.startOf("day"), "day", "summary")));
       }
-      const made = [...g.nodes.values()].filter((n) => n.type !== "daily" && n.dated && n.date === iso(d) && n.file.path !== periodPath(w.app, "day", d));
+      const daily = await periodFile(w.app, "day", d);
+      const made = [...g.nodes.values()].filter((n) => n.type !== "daily" && n.dated && n.date === iso(d) && n.file.path !== daily?.path);
       if (!past.length && !made.length) return empty(el, "history", t("Nothing from this day yet.", "Belum ada apa pun dari hari ini."));
       await block(w, el, "history", t("Years ago", "Tahun-tahun lalu"), past, 10, async (x, e) => {
         const row = x.createDiv({ cls: "sbd-log" });

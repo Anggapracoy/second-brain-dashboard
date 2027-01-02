@@ -4,7 +4,7 @@ import {
   App, Component, HoverParent, HoverPopover, Keymap, MarkdownPreviewView, MarkdownRenderer, Notice, Scope, TFile, TFolder, getIcon, normalizePath, setIcon,
 } from "obsidian";
 import { WidgetConfig, toggleNthTask } from "./model";
-import { CaptureMode, capture, dailyPath, ensureFolder, freePath, inFolder, moment } from "./vault";
+import { CaptureMode, capture, ensureFolder, freePath, inFolder, moment, periodFile } from "./vault";
 import { graph } from "./graph";
 import { openPeriodNote } from "./create";
 import { since, t } from "./i18n";
@@ -389,7 +389,7 @@ const defs: WidgetType[] = [
       const today = moment();
       for (; !day.isAfter(end); day.add(1, "day")) {
         const d = day.clone();
-        const has = !!w.app.vault.getFileByPath(dailyPath(w.app, d));
+        const has = !!(await periodFile(w.app, "day", d));
         const b = grid.createEl("button", { cls: "sbd-day", text: String(d.date()), attr: { "aria-label": d.format("LL") + (has ? "" : ` · ${t("create note", "buat catatan")}`) } });
         b.toggleClass("is-other", d.month() !== month.month());
         b.toggleClass("is-today", d.isSame(today, "day"));

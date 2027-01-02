@@ -1,7 +1,7 @@
 import { App, Modal, Notice, Setting, TFile } from "obsidian";
 import { SUPER, config, inRoot, isSuper, metrics, templatesFolder } from "./config";
 import { graph, areaOf, label, ofType, slug } from "./graph";
-import { PERIOD_FORMAT, Period, dailyOptions, dailyPath, ensureFolder, freePath, getOrCreateDaily, moment, viaTemplater } from "./vault";
+import { PERIOD_FORMAT, Period, createJournalPeriod, dailyOptions, dailyPath, ensureFolder, freePath, getOrCreateDaily, moment, periodFile, viaTemplater } from "./vault";
 import { InputSuggest } from "./suggest";
 import { t } from "./i18n";
 
@@ -116,6 +116,10 @@ export function periodPath(app: App, period: Period, date: ReturnType<typeof mom
 const PERIOD_TEMPLATE: Record<Period, string> = { day: "Daily", week: "Week", month: "Month", quarter: "Quarter", year: "Year" };
 
 export async function openPeriodNote(app: App, period: Period, date: ReturnType<typeof moment>): Promise<TFile> {
+  const connected = await periodFile(app, period, date);
+  if (connected) return connected;
+  const journal = await createJournalPeriod(app, period, date);
+  if (journal) return journal;
   const path = periodPath(app, period, date);
   const f = app.vault.getFileByPath(path);
   if (f) return f;

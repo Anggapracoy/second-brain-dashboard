@@ -108,7 +108,7 @@ export async function capture(app: App, mode: CaptureMode, text: string, target:
   }
   const line = (asTask ? "- [ ] " : "- ") + text.split("\n").join("\n    ");
   let file: TFile | null;
-  if (mode === "daily") file = await getOrCreateDaily(app, moment());
+  if (mode === "daily") file = await periodFile(app, "day", moment()) ?? await createJournalPeriod(app, "day", moment()) ?? await getOrCreateDaily(app, moment());
   else {
     const path = normalizePath((target || "Inbox").replace(/\.md$/i, "") + ".md");
     file = app.vault.getFileByPath(path);
@@ -122,6 +122,38 @@ export async function capture(app: App, mode: CaptureMode, text: string, target:
 }
 
 export type Period = "day" | "week" | "month" | "quarter" | "year";
+/** Use Journals' public API: its path and week boundaries need not match Daily notes. */
+export async function journalPeriod(app: App, period: Period, date: ReturnType<typeof moment>): Promise<{ matched: boolean; file: TFile | null }> {
+  const plugin = (app as any).plugins?.plugins?.journals;
+  if (!plugin) return { matched: false, file: null };
+  const api = plugin.api;
+  if (!api?.listJournals || !api?.notesFor) throw new Error("Journals API is unavailable. Update Journals to version 3 to connect journal notes to DIVERDECK.");
+  const selector = { writeType: period };
+  if (!(await api.listJournals(selector)).length) return { matched: false, file: null };
+  const notes = await api.notesFor(selector, date.format("YYYY-MM-DD"));
+  return { matched: true, file: notes.find((n: { file: TFile | null }) => n.file)?.file ?? null };
+}
+
+export async function periodFile(app: App, period: Period, date: ReturnType<typeof moment>): Promise<TFile | null> {
+  const journal = await journalPeriod(app, period, date);
+  if (journal.file) return journal.file;
+  // Keep a pre-existing DIVERDECK/Core note readable even if Journals has not claimed it.
+  if (period === "day") return app.vault.getFileByPath(dailyPath(app, date));
+  const { folder } = dailyOptions(app);
+  return app.vault.getFileByPath(normalizePath(`${folder ? folder + "/" : ""}${date.format(PERIOD_FORMAT[period])}.md`));
+}
+
+export async function createJournalPeriod(app: App, period: Period, date: ReturnType<typeof moment>): Promise<TFile | null> {
+  const plugin = (app as any).plugins?.plugins?.journals;
+  if (!plugin) return null;
+  const api = plugin.api;
+  if (!api?.listJournals || !api?.ensureNote) throw new Error("Journals API is unavailable. Update Journals to version 3 to create a connected journal note.");
+  const selector = { writeType: period };
+  if (!(await api.listJournals(selector)).length) return null;
+  const result = await api.ensureNote(selector, date.format("YYYY-MM-DD"));
+  if (!result?.note?.file) throw new Error("Journals did not return a connected note.");
+  return result.note.file;
+}
 const IMAGE = /^(png|jpe?g|webp|gif|avif|svg|bmp)$/i;
 /** File name format of a review note. */
 export const PERIOD_FORMAT: Record<Period, string> = { day: "YYYY-MM-DD", week: "gggg-[W]ww", month: "YYYY-MM", quarter: "YYYY-[Q]Q", year: "YYYY" };
@@ -133,7 +165,7 @@ export async function dailyRollup(app: App, start: ReturnType<typeof moment>, pe
   const out: DayEntry[] = [];
   const end = start.clone().endOf(period);
   for (const d = start.clone(); !d.isAfter(end); d.add(1, "day")) {
-    const file = app.vault.getFileByPath(dailyPath(app, d));
+    const file = await periodFile(app, "day", d);
     if (!file) continue;
     const fm = app.metadataCache.getFileCache(file)?.frontmatter;
     let summary = fm?.[summaryKey];
